@@ -1,90 +1,105 @@
+"use client";
+
 import { ReactNode } from "react";
+import { FadeIn, ParallaxLayer } from "@/components/motion/MotionPrimitives";
+import { PencilAnnotation } from "@/components/Theater3DIcons";
 
 interface PageHeroProps {
-  /** Opsional: Icon bulat di atas judul (ReactNode) */
-  icon?: ReactNode;
-  /** Opsional: Badge/label kecil di atas judul (misal "Official Ticketing Partner") */
+  pencilNote?: string;
+  pencilAccent?: string;
   badge?: ReactNode;
-  /** Judul utama halaman (bisa JSX untuk bagian berwarna) */
   title: ReactNode;
-  /** Deskripsi singkat di bawah judul */
-  description?: ReactNode;
-  /** Opsional: Konten tambahan di bawah deskripsi (misal tombol CTA) */
+  description: string;
   children?: ReactNode;
-  /** Lebar maksimum konten teks, default "2xl" */
-  maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "4xl" | "5xl";
-  /** Padding bawah ekstra (untuk hero yang tinggi), default "normal" */
-  size?: "normal" | "large";
+  maxWidth?: "3xl" | "4xl";
+  size?: "default" | "large";
 }
 
-const MAX_WIDTH_MAP: Record<NonNullable<PageHeroProps["maxWidth"]>, string> = {
-  sm: "max-w-sm",
-  md: "max-w-md",
-  lg: "max-w-lg",
-  xl: "max-w-xl",
-  "2xl": "max-w-2xl",
-  "4xl": "max-w-4xl",
-  "5xl": "max-w-5xl",
-};
-
 export default function PageHero({
-  icon,
+  pencilNote,
+  pencilAccent,
   badge,
   title,
   description,
   children,
-  maxWidth = "2xl",
-  size = "normal",
+  maxWidth = "3xl",
+  size = "default",
 }: PageHeroProps) {
-  const paddingBottom = size === "large"
-    ? "pb-28 lg:pb-32"
-    : "pb-16 lg:pb-20";
+  const containerMaxWidth = maxWidth === "4xl" ? "max-w-4xl" : "max-w-3xl";
 
   return (
-    <div
-      className={`relative w-full overflow-hidden rounded-b-[40px] bg-linear-to-br from-orange-50 via-white to-orange-100 pt-24 shadow-lg lg:rounded-b-[60px] ${paddingBottom} ${size === "large" ? "mb-16" : ""}`}
+    <section
+      className={`relative overflow-hidden bg-white ${
+        size === "large" ? "py-14 sm:py-20" : "py-10 sm:py-14"
+      }`}
     >
-      {/* Decorative Blobs */}
-      <div className="absolute left-10 top-10 h-32 w-32 rounded-full bg-orange-500/10 blur-3xl" />
-      <div className="absolute bottom-10 right-10 h-48 w-48 rounded-full bg-orange-600/10 blur-3xl" />
-
-      {/* Content */}
-      <div
-        className={`relative z-10 mx-auto px-4 text-center ${MAX_WIDTH_MAP[maxWidth]}`}
+      {/* Parallax Theater Stage Concentric Spotlight Rings */}
+      <ParallaxLayer
+        offset={55}
+        className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-60"
       >
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-          {/* Icon (opsional) */}
-          {icon && (
-            <div className="mb-4 flex justify-center">
-              <div className="rounded-full bg-orange-100 p-4">{icon}</div>
-            </div>
-          )}
+        <svg
+          viewBox="0 0 800 800"
+          className="h-[640px] w-[640px] text-zinc-200 sm:h-[820px] sm:w-[820px]"
+          aria-hidden="true"
+        >
+          <circle
+            cx="400"
+            cy="400"
+            r="210"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeDasharray="6 8"
+          />
+          <circle
+            cx="400"
+            cy="400"
+            r="340"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeDasharray="6 10"
+          />
+        </svg>
+      </ParallaxLayer>
 
-          {/* Badge (opsional) */}
-          {badge && (
-            <div className="mb-6 flex justify-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-100 px-4 py-1.5 text-sm font-bold text-orange-500 shadow-sm">
-                {badge}
-              </span>
-            </div>
-          )}
+      <div className="relative z-10 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+        <div className={`mx-auto ${containerMaxWidth} text-center`}>
+          {pencilNote ? (
+            <FadeIn direction="down" className="mb-5">
+              <PencilAnnotation text={pencilNote} accent={pencilAccent} />
+            </FadeIn>
+          ) : badge ? (
+            <FadeIn direction="down" className="mb-5">
+              <PencilAnnotation
+                text={typeof badge === "string" ? badge : "LTC Indonesia"}
+                accent="Panggung Teater"
+              />
+            </FadeIn>
+          ) : null}
 
-          {/* Title */}
-          <h1 className="mb-4 text-4xl font-extrabold tracking-tight text-zinc-900 md:text-5xl">
-            {title}
-          </h1>
+          <FadeIn direction="up" delay={50}>
+            <h1 className="font-display text-4xl font-bold tracking-tight text-[#111827] sm:text-5xl lg:text-6xl">
+              {title}
+            </h1>
+          </FadeIn>
 
-          {/* Description */}
-          {description && (
-            <p className="text-lg leading-relaxed text-zinc-600">
+          <FadeIn direction="up" delay={110}>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-zinc-600 sm:text-lg">
               {description}
             </p>
-          )}
+          </FadeIn>
 
-          {/* Children (CTA Buttons, dll) */}
-          {children && <div className="mt-8">{children}</div>}
+          {children && (
+            <FadeIn direction="up" delay={160}>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                {children}
+              </div>
+            </FadeIn>
+          )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

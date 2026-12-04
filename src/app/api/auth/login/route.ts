@@ -58,11 +58,18 @@ export async function POST(request: Request) {
     // 5. Normalisasi role ke huruf kecil untuk konsistensi di JWT & middleware
     const role = user.role.toLowerCase();
 
-    // 6. Buat JWT token dengan email dan role
-    const token = await signToken(user.email, role);
+    // 6. Buat JWT token dengan email, role, userId, dan name
+    const token = await signToken(user.email, role, {
+      userId: user.id,
+      name: user.name,
+    });
 
     // 7. Set HttpOnly cookie
-    const response = NextResponse.json({ success: true, role });
+    const response = NextResponse.json({
+      success: true,
+      role,
+      name: user.name,
+    });
     response.cookies.set(COOKIE_NAME, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

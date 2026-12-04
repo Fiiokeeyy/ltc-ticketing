@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   Printer,
   Calendar,
@@ -8,8 +9,10 @@ import {
   User,
   Ticket,
   CheckCircle,
+  LayoutDashboard,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import Interactive3DCard from "@/components/motion/Interactive3DCard";
 
 interface ETicketCardProps {
   orderId: string;
@@ -52,11 +55,18 @@ export default function ETicketCard({
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 print:max-w-none print:px-0">
-      {/* Print Button - Hidden when printing */}
-      <div className="mb-6 flex justify-end print:hidden">
+      {/* Action Buttons - Hidden when printing */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link
+          href="/dashboard"
+          className="neu-sm inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-zinc-800 transition-colors hover:text-orange-600"
+        >
+          <LayoutDashboard className="h-4 w-4" />
+          Kembali ke Dashboard
+        </Link>
         <button
           onClick={handlePrint}
-          className="flex items-center gap-2 rounded-lg bg-orange-500 px-6 py-3 font-semibold text-white shadow-lg transition-all hover:bg-orange-600 hover:shadow-xl cursor-pointer"
+          className="neu-btn-primary flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold cursor-pointer"
         >
           <Printer className="h-5 w-5" />
           Cetak / Simpan PDF
@@ -65,14 +75,14 @@ export default function ETicketCard({
 
       <div className="space-y-8">
         {Array.from({ length: ticketQuantity }).map((_, index) => (
+          <Interactive3DCard key={`${orderId}-${index}`} maxTilt={4}>
           <div
-            key={`${orderId}-${index}`}
-            className="flex flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl print:mb-12 print:flex print:flex-row print:break-inside-avoid print:break-after-page print:shadow-none md:flex-row"
+            className="neu-elevated flex flex-col overflow-hidden rounded-3xl print:mb-12 print:flex print:flex-row print:break-inside-avoid print:break-after-page print:border print:border-zinc-200 print:bg-white print:shadow-none md:flex-row"
           >
             {/* Left/Main Section */}
-            <div className="flex flex-1 flex-col">
-              {/* Header - Orange Gradient */}
-              <div className="relative overflow-hidden bg-linear-to-br from-orange-500 to-orange-600 px-6 py-6 text-white">
+            <div className="flex flex-1 flex-col bg-white">
+              {/* Header - Solid Stage Orange */}
+              <div className="relative overflow-hidden bg-orange-500 px-6 py-6 text-white">
                 {/* Decorative circles */}
                 <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
                 <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
@@ -256,6 +266,7 @@ export default function ETicketCard({
               </div>
             </div>
           </div>
+          </Interactive3DCard>
         ))}
       </div>
 

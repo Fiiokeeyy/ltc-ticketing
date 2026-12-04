@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { ShoppingCart } from "lucide-react";
 import CheckoutClient from "@/components/CheckoutClient";
 import { getActivePaymentMethods } from "@/actions/paymentMethodActions";
+import { getCurrentSession } from "@/actions/authActions";
 import PageHero from "@/components/PageHero";
 
 interface CheckoutPageProps {
@@ -39,14 +40,17 @@ export default async function CheckoutPage({ params }: CheckoutPageProps) {
     notFound();
   }
 
-  // Fetch active payment methods
-  const pmResult = await getActivePaymentMethods();
+  // Fetch active payment methods & current session
+  const [pmResult, session] = await Promise.all([
+    getActivePaymentMethods(),
+    getCurrentSession(),
+  ]);
   const paymentMethods = pmResult.success && pmResult.data ? pmResult.data : [];
 
   return (
-    <div className="min-h-screen bg-zinc-50">
+    <div className="min-h-screen bg-white">
       <PageHero
-        badge={<><ShoppingCart className="h-4 w-4" /> Checkout Aman & Mudah</>}
+        badge={<><ShoppingCart className="h-4 w-4" /> Checkout Aman &amp; Mudah</>}
         title="Selesaikan Pesanan"
         description="Lengkapi data diri dan pilih metode pembayaran untuk melanjutkan pemesanan tiket Anda."
         maxWidth="4xl"
@@ -54,7 +58,20 @@ export default async function CheckoutPage({ params }: CheckoutPageProps) {
       />
 
       {/* --- CHECKOUT FORM --- */}
-      <CheckoutClient event={event} ticketCategories={eventTickets} paymentMethods={paymentMethods} />
+      <CheckoutClient
+        event={event}
+        ticketCategories={eventTickets}
+        paymentMethods={paymentMethods}
+        initialUser={
+          session
+            ? {
+                name: session.name,
+                email: session.email,
+                phone: session.phone ?? "",
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { events, tickets } from "@/db/schema";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc } from "drizzle-orm";
 import { Calendar, Clock, Ticket, Tag } from "lucide-react";
 import Image from "next/image";
 import AdminHeroSection from "@/components/admin/AdminHeroSection";

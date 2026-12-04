@@ -1,16 +1,18 @@
 import { db } from "@/db";
 import { events, tickets } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { Sparkles } from "lucide-react";
 import EventsGrid from "@/components/EventsGrid";
 import PageHero from "@/components/PageHero";
-import ScrollAnimation from "@/components/ScrollAnimation";
+import { getCurrentSession } from "@/actions/authActions";
 
 export const dynamic = "force-dynamic";
 
 export default async function TiketPage() {
-  // Fetch all events with their tickets
-  const allEvents = await db.select().from(events);
+  // Fetch all events with their tickets & session
+  const [allEvents, session] = await Promise.all([
+    db.select().from(events),
+    getCurrentSession(),
+  ]);
 
   // Fetch tickets for each event
   const eventsWithTickets = await Promise.all(
@@ -29,7 +31,8 @@ export default async function TiketPage() {
   return (
     <div className="min-h-screen bg-white">
       <PageHero
-        badge={<><Sparkles className="h-4 w-4" /> Pertunjukan Teater Terbaik</>}
+        pencilNote="Agenda Pementasan"
+        pencilAccent="LTC Indonesia"
         title="Jadwal Pertunjukan"
         description="Jelajahi koleksi pertunjukan teater terbaik kami. Dari drama klasik hingga karya kontemporer, temukan pengalaman seni yang tak terlupakan."
         maxWidth="4xl"
@@ -37,10 +40,8 @@ export default async function TiketPage() {
       />
 
       {/* Events Grid */}
-      <div className="container mx-auto px-6 pb-20">
-        <ScrollAnimation delay={100} direction="up">
-          <EventsGrid events={eventsWithTickets} />
-        </ScrollAnimation>
+      <div className="mx-auto max-w-7xl px-6 pb-20 sm:px-8 lg:px-12">
+        <EventsGrid events={eventsWithTickets} isLoggedIn={Boolean(session)} />
       </div>
     </div>
   );

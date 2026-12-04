@@ -1,0 +1,172 @@
+"use client";
+
+import Link from "next/link";
+import {
+  Calendar,
+  Ticket,
+  CreditCard,
+  QrCode,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  ArrowUpRight,
+} from "lucide-react";
+
+export interface DashboardOrderItem {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  eventShowDate: string;
+  ticketCategory: string;
+  ticketQuantity: number;
+  totalAmount: number;
+  paymentMethod: string;
+  status: string;
+  createdAt: string;
+}
+
+const STATUS_MAP: Record<
+  string,
+  { label: string; bg: string; text: string; Icon: typeof Clock }
+> = {
+  verified: {
+    label: "Terverifikasi",
+    bg: "bg-emerald-100",
+    text: "text-emerald-800",
+    Icon: CheckCircle2,
+  },
+  pending_verification: {
+    label: "Menunggu Verifikasi",
+    bg: "bg-amber-100",
+    text: "text-amber-800",
+    Icon: Clock,
+  },
+  pending_payment: {
+    label: "Menunggu Pembayaran",
+    bg: "bg-[#fff1e6]",
+    text: "text-orange-700",
+    Icon: CreditCard,
+  },
+  rejected: {
+    label: "Ditolak",
+    bg: "bg-red-100",
+    text: "text-red-800",
+    Icon: XCircle,
+  },
+  cancelled: {
+    label: "Dibatalkan",
+    bg: "bg-zinc-200",
+    text: "text-zinc-700",
+    Icon: AlertCircle,
+  },
+};
+
+export default function TicketOrderCard({
+  order,
+}: {
+  order: DashboardOrderItem;
+}) {
+  const statusInfo = STATUS_MAP[order.status] ?? STATUS_MAP.pending_payment;
+  const StatusIcon = statusInfo.Icon;
+
+  const formattedShowDate = new Date(order.eventShowDate).toLocaleDateString(
+    "id-ID",
+    {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    },
+  );
+
+  const formattedPrice = new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+  }).format(order.totalAmount);
+
+  return (
+    <div className="neu-out rounded-2xl p-5 sm:p-6 transition-transform duration-200 hover:-translate-y-0.5">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-mono rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white">
+              {order.id}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${statusInfo.bg} ${statusInfo.text}`}
+            >
+              <StatusIcon className="h-3.5 w-3.5" />
+              {statusInfo.label}
+            </span>
+          </div>
+
+          <h3 className="font-display text-xl font-bold text-zinc-900">
+            {order.eventTitle}
+          </h3>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-zinc-600">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-orange-500" />
+              {formattedShowDate} WIB
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Ticket className="h-3.5 w-3.5 text-orange-500" />
+              {order.ticketCategory} &times; {order.ticketQuantity} Tiket
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <div className="text-left sm:text-right">
+            <p className="text-[11px] font-medium text-zinc-500 uppercase">
+              Total Pembayaran
+            </p>
+            <p className="font-mono text-lg font-bold text-zinc-900">
+              {formattedPrice}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {order.status === "verified" && (
+              <Link
+                href={`/e-tiket/${order.id}`}
+                className="neu-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                Buka E-Tiket
+              </Link>
+            )}
+
+            {(order.status === "pending_payment" ||
+              order.status === "pending_verification" ||
+              order.status === "rejected") && (
+              <Link
+                href={`/payment/${order.id}`}
+                className="neu-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+              >
+                <CreditCard className="h-3.5 w-3.5" />
+                {order.status === "pending_payment"
+                  ? "Bayar Sekarang"
+                  : "Lihat Pembayaran"}
+              </Link>
+            )}
+
+            {order.status === "cancelled" && (
+              <Link
+                href="/tiket"
+                className="neu-sm inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-zinc-800 hover:text-orange-600"
+              >
+                Pesan Lagi
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

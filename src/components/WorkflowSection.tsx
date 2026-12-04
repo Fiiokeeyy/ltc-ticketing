@@ -1,83 +1,79 @@
-import { ShieldCheck, Zap, Smartphone } from "lucide-react";
+"use client";
+
+import { FadeIn, HighlighterWipe } from "@/components/motion/MotionPrimitives";
+import {
+  PencilAnnotation,
+  Tile3DAccount,
+  Tile3DTicket,
+  Tile3DQrPass,
+} from "@/components/Theater3DIcons";
 
 export default function WorkflowSection() {
-  const features = [
+  const steps = [
     {
-      icon: ShieldCheck,
-      title: "Transaksi Aman & Terenkripsi",
+      num: "01",
+      badgeColor: "bg-orange-500",
+      Tile: Tile3DAccount,
+      title: "Masuk Akun Penonton",
       description:
-        "Proses pembayaran diverifikasi secara real-time dengan sistem keamanan tinggi. Data pribadi dan pesanan Anda dijamin kerahasiaannya.",
-      gradient: "from-orange-500/10 to-red-500/10",
+        "Daftar atau masuk menggunakan email dan kata sandi Anda untuk membuka akses pemesanan dan Dashboard Penonton.",
     },
     {
-      icon: Zap,
-      title: "E-Tiket Instan",
+      num: "02",
+      badgeColor: "bg-orange-500",
+      Tile: Tile3DTicket,
+      title: "Pilih Pertunjukan & Bayar",
       description:
-        "Tidak perlu repot mencetak tiket fisik. Dapatkan e-tiket digital lengkap dengan QR Code langsung di kotak masuk email Anda setelah pembayaran.",
-      gradient: "from-orange-500/10 to-yellow-500/10",
+        "Pilih jadwal pementasan dan kategori kursi, lalu unggah bukti transfer atau QRIS sebelum batas waktu 24 jam berakhir.",
     },
     {
-      icon: Smartphone,
-      title: "Akses Fleksibel",
+      num: "03",
+      badgeColor: "bg-orange-500",
+      Tile: Tile3DQrPass,
+      title: "Akses E-Tiket QR",
       description:
-        "Antarmuka responsif yang sangat mudah digunakan. Pesan kursi terbaik Anda kapan saja dan di mana saja, melalui HP maupun Laptop.",
-      gradient: "from-orange-500/10 to-purple-500/10",
+        "Setelah pembayaran diverifikasi admin, E-Tiket QR aktif otomatis di Dashboard Anda untuk dipindai di pintu teater.",
     },
   ];
 
   return (
-    <section className="relative z-0 bg-zinc-50 py-20 sm:py-24">
-      <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-        {/* Section Header */}
-        <div className="text-center">
-          <span className="mb-4 inline-block rounded-full bg-orange-100 px-4 py-1.5 text-sm font-bold uppercase tracking-wide text-orange-500">
-            Kenapa LTC Indonesia?
-          </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
-            Platform Pemesanan Tiket Teater{" "}
-            <span className="text-orange-500">Modern & Terpercaya</span>
+    <section id="alur-pesan" className="scroll-mt-24 bg-[#f8fafc] py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl px-6 sm:px-8 lg:px-12">
+        <FadeIn direction="up" className="text-center">
+          <PencilAnnotation text="Tiga Langkah Terarah" accent="Mudah & Cepat" />
+          <h2 className="font-display mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl lg:text-5xl">
+            Bagaimana Cara <HighlighterWipe>Pesannya?</HighlighterWipe>
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-zinc-600">
-            Kami menghadirkan kemudahan teknologi untuk memastikan pengalaman
-            menonton teater Anda lancar, dari pemesanan hingga pertunjukan.
+          <p className="mx-auto mt-3 max-w-2xl text-base text-zinc-600">
+            Alur terstruktur dari pendaftaran akun hingga masuk ke gedung
+            pertunjukan tanpa antre panjang.
           </p>
-        </div>
+        </FadeIn>
 
-        {/* Features Grid */}
-        <div className="mt-16 grid grid-cols-1 gap-8 md:grid-cols-3">
-          {features.map((feature, index) => {
-            const Icon = feature.icon;
+        <div className="relative mt-14 grid grid-cols-1 gap-7 md:grid-cols-3">
+          {steps.map((step, index) => {
+            const Tile = step.Tile;
             return (
-              <div
-                key={index}
-                className="group relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm transition-all hover:shadow-lg"
-              >
-                {/* Decorative Gradient Blob */}
-                <div
-                  className={`absolute -right-8 -top-8 h-32 w-32 rounded-full bg-linear-to-br ${feature.gradient} opacity-50 blur-2xl transition-opacity group-hover:opacity-70`}
-                ></div>
+              <FadeIn key={step.num} delay={index * 80} direction="up">
+                <div className="neu-out relative flex h-full flex-col items-center rounded-3xl bg-white p-7 text-center">
+                  <span
+                    className={`font-mono absolute top-5 right-5 rounded-xl px-2.5 py-1 text-[11px] font-bold text-white ${step.badgeColor}`}
+                  >
+                    {step.num}
+                  </span>
 
-                {/* Content */}
-                <div className="relative z-10">
-                  {/* Icon */}
-                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-orange-100 text-orange-500 transition-all group-hover:scale-110 group-hover:bg-orange-600 group-hover:text-white">
-                    <Icon className="h-7 w-7" />
+                  <div className="mt-2">
+                    <Tile />
                   </div>
 
-                  {/* Title */}
-                  <h3 className="mt-6 text-xl font-bold text-zinc-900">
-                    {feature.title}
+                  <h3 className="font-display mt-5 text-xl font-bold text-[#111827]">
+                    {step.title}
                   </h3>
-
-                  {/* Description */}
-                  <p className="mt-3 leading-relaxed text-zinc-600">
-                    {feature.description}
+                  <p className="mt-2.5 text-sm leading-relaxed text-zinc-600">
+                    {step.description}
                   </p>
                 </div>
-
-                {/* Bottom Accent Line */}
-                <div className="absolute bottom-0 left-0 h-1 w-0 bg-linear-to-r from-orange-600 to-orange-400 transition-all duration-300 group-hover:w-full"></div>
-              </div>
+              </FadeIn>
             );
           })}
         </div>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>White Box Testing Analysis - LTC Ticketing</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            line-height: 1.6; 
+            margin: 40px auto; 
+            max-width: 900px; 
+            padding: 0 20px; 
+            color: #333;
+        }
+        h1 { border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        h2 { color: #0056b3; margin-top: 30px; }
+        h3 { color: #444; }
+        table { 
+            border-collapse: collapse; 
+            width: 100%; 
+            margin-bottom: 20px; 
+            font-size: 0.9em;
+        }
+        table, th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f8f9fa; font-weight: bold; }
+        .placeholder { text-align: center; padding: 20px; background: #e9ecef; border: 1px dashed #adb5bd; margin: 20px 0; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<h1>White Box Testing Analysis - LTC Ticketing</h1>
+<p>Dokumen ini berisi analisis pengujian <em>White Box Testing</em> untuk fitur-fitur krusial (backend logic) dalam aplikasi <strong>LTC Ticketing</strong>. Analisis ini mencakup pembuatan <strong>Control Flow Graph</strong>, perhitungan <strong>Cyclomatic Complexity</strong>, identifikasi <strong>Basis Paths</strong>, serta perancangan <strong>Test Cases</strong>.</p>
+<hr>
+
+<h2>1. Modul: Pembuatan Transaksi (<code>createTransaction</code>)</h2>
+<p><strong>File:</strong> <code>src/actions/transactionActions.ts</code></p>
+<p>Fungsi ini menangani proses <em>checkout</em> dan pembuatan pesanan baru. Logika yang berjalan meliputi pengecekan ketersediaan kuota, pembaruan stok tiket, pencatatan transaksi ke <em>database</em>, hingga pengiriman <em>email</em> instruksi pembayaran.</p>
+
+<h3>A. Control Flow Graph</h3>
+<div class="placeholder">[Diagram Control Flow Graph (Mermaid) dilampirkan terpisah]</div>
+
+<h3>B. Cyclomatic Complexity</h3>
+<p>Berdasarkan <em>Flow Graph</em>, kompleksitas siklomatik (V(G)) dapat dihitung dengan menghitung jumlah <em>decision nodes</em> (Node Predikat) + 1.</p>
+<ul>
+    <li>Node Predikat:
+        <ol>
+            <li><code>ticketInfo.length > 0</code></li>
+            <li><code>ticketInfo[0].stockQuota < data.ticketQuantity</code></li>
+            <li><code>try-catch</code> email</li>
+            <li><code>event.length > 0</code></li>
+            <li><code>try-catch</code> utama (global)</li>
+        </ol>
+    </li>
+</ul>
+<p><strong>Cyclomatic Complexity V(G) = 5 + 1 = 6</strong></p>
+
+<h3>C. Independent Basis Paths</h3>
+<ol>
+    <li><strong>Path 1</strong>: 1 -> Exception Global -> 14 (Gagal total, misal db mati)</li>
+    <li><strong>Path 2</strong>: 1 -> 2 (Ya) -> 3 (Ya) -> 4 (Gagal, kuota habis)</li>
+    <li><strong>Path 3</strong>: 1 -> 2 (Ya) -> 3 (Tidak) -> 5 -> 6 -> 7 -> 8 -> 9 (Ya) -> 10 -> 12 (Sukses pesanan & email)</li>
+    <li><strong>Path 4</strong>: 1 -> 2 (Tidak) -> 6 -> 7 -> 8 -> 9 (Tidak) -> 11 -> 12 (Sukses tapi tiket tidak tercatat di db/event dihapus)</li>
+    <li><strong>Path 5</strong>: 1 -> 2 (Ya) -> 3 (Tidak) -> 5 -> 6 -> 7 -> 8 (Exception) -> 13 -> 12 (Sukses pesanan, tapi gagal kirim email)</li>
+</ol>
+
+<h3>D. Test Cases</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Test Case ID</th>
+            <th>Skenario</th>
+            <th>Input / Kondisi</th>
+            <th>Expected Result</th>
+            <th>Basis Path</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>TC-CT-01</strong></td>
+            <td>Transaksi gagal karena Database error</td>
+            <td>DB connection dimatikan</td>
+            <td>Return <code>{ success: false, error: "Failed to create transaction" }</code></td>
+            <td>Path 1</td>
+        </tr>
+        <tr>
+            <td><strong>TC-CT-02</strong></td>
+            <td>Transaksi gagal karena kuota tidak cukup</td>
+            <td><code>ticketQuantity</code> = 5, Stock di DB = 2</td>
+            <td>Return <code>{ success: false, error: "Kuota tiket tidak mencukupi" }</code></td>
+            <td>Path 2</td>
+        </tr>
+        <tr>
+            <td><strong>TC-CT-03</strong></td>
+            <td>Transaksi Sukses & Email Terkirim</td>
+            <td>Data transaksi valid, kuota mencukupi, SMTP normal</td>
+            <td>Data masuk ke DB, kuota berkurang, Return <code>{ success: true, orderId: "..." }</code></td>
+            <td>Path 3</td>
+        </tr>
+        <tr>
+            <td><strong>TC-CT-04</strong></td>
+            <td>Transaksi Sukses tapi Email Gagal</td>
+            <td>Data transaksi valid, SMTP server sedang error / timeout</td>
+            <td>Data tetap masuk DB, tidak rollback, log error email, Return <code>{ success: true }</code></td>
+            <td>Path 5</td>
+        </tr>
+    </tbody>
+</table>
+
+<br>
+<h2>2. Modul: Autentikasi / Verifikasi JWT (<code>verifyToken</code>)</h2>
+<p><strong>File:</strong> <code>src/lib/auth.ts</code></p>
+<p>Fungsi ini digunakan untuk memvalidasi <em>Json Web Token</em> menggunakan <code>Web Crypto API</code> tanpa library eksternal.</p>
+
+<h3>A. Control Flow Graph</h3>
+<div class="placeholder">[Diagram Control Flow Graph (Mermaid) dilampirkan terpisah]</div>
+
+<h3>B. Cyclomatic Complexity</h3>
+<ul>
+    <li>Node Predikat:
+        <ol>
+            <li><code>!secret</code></li>
+            <li><code>parts.length !== 3</code></li>
+            <li><code>!isValid</code> (signature validation)</li>
+            <li><code>payload.exp < now</code></li>
+            <li><code>try-catch</code> (exception handling)</li>
+        </ol>
+    </li>
+</ul>
+<p><strong>Cyclomatic Complexity V(G) = 5 + 1 = 6</strong></p>
+
+<h3>C. Independent Basis Paths</h3>
+<ol>
+    <li><strong>Path 1</strong>: 1 -> 2 (Tidak) -> 3 (JWT_SECRET kosong)</li>
+    <li><strong>Path 2</strong>: 1 -> 2 (Ya) -> 4 -> 5 (Tidak) -> 6 (Format Token tidak valid)</li>
+    <li><strong>Path 3</strong>: 1 -> 2 (Ya) -> 4 -> 5 (Ya) -> 7 -> 8 (Tidak) -> 9 (Signature tidak valid/Token dimodifikasi)</li>
+    <li><strong>Path 4</strong>: 1 -> 2 (Ya) -> 4 -> 5 (Ya) -> 7 -> 8 (Ya) -> 10 -> 11 (Ya) -> 12 (Token Expired)</li>
+    <li><strong>Path 5</strong>: 1 -> 2 (Ya) -> 4 -> 5 (Ya) -> 7 -> 8 (Ya) -> 10 -> 11 (Tidak) -> 13 (Token Valid & Aktif)</li>
+    <li><strong>Path 6</strong>: 1 -> ... -> 14 (Exception saat eksekusi misal Base64 decode gagal)</li>
+</ol>
+
+<h3>D. Test Cases</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Test Case ID</th>
+            <th>Skenario</th>
+            <th>Input / Kondisi</th>
+            <th>Expected Result</th>
+            <th>Basis Path</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>TC-VT-01</strong></td>
+            <td>Secret key tidak diatur</td>
+            <td><code>process.env.JWT_SECRET</code> = undefined</td>
+            <td>Return <code>null</code></td>
+            <td>Path 1</td>
+        </tr>
+        <tr>
+            <td><strong>TC-VT-02</strong></td>
+            <td>Format JWT tidak lengkap</td>
+            <td>Token: <code>header.payload</code> (tanpa signature)</td>
+            <td>Return <code>null</code></td>
+            <td>Path 2</td>
+        </tr>
+        <tr>
+            <td><strong>TC-VT-03</strong></td>
+            <td>Signature tidak cocok</td>
+            <td>Token valid tapi huruf di signature diubah</td>
+            <td>Return <code>null</code></td>
+            <td>Path 3</td>
+        </tr>
+        <tr>
+            <td><strong>TC-VT-04</strong></td>
+            <td>Token sudah kedaluwarsa</td>
+            <td>Token di-generate dengan masa aktif negatif</td>
+            <td>Return <code>null</code></td>
+            <td>Path 4</td>
+        </tr>
+        <tr>
+            <td><strong>TC-VT-05</strong></td>
+            <td>Token valid</td>
+            <td>Token valid yang baru saja digenerate</td>
+            <td>Return <code>Object JWTPayload</code></td>
+            <td>Path 5</td>
+        </tr>
+        <tr>
+            <td><strong>TC-VT-06</strong></td>
+            <td>Payload tidak bisa di-parse</td>
+            <td>Payload berisi string acak bukan JSON</td>
+            <td>Return <code>null</code> (masuk ke catch block)</td>
+            <td>Path 6</td>
+        </tr>
+    </tbody>
+</table>
+
+<br>
+<h2>3. Modul: Pembatalan Transaksi (<code>cancelTransaction</code>)</h2>
+<p><strong>File:</strong> <code>src/actions/transactionActions.ts</code></p>
+<p>Fungsi ini membatalkan transaksi yang statusnya masih <code>pending_payment</code>.</p>
+
+<h3>A. Control Flow Graph</h3>
+<div class="placeholder">[Diagram Control Flow Graph (Mermaid) dilampirkan terpisah]</div>
+
+<h3>B. Cyclomatic Complexity</h3>
+<ul>
+    <li>Node Predikat:
+        <ol>
+            <li><code>tx.length === 0</code></li>
+            <li><code>try-catch</code> global</li>
+        </ol>
+    </li>
+</ul>
+<p><strong>Cyclomatic Complexity V(G) = 2 + 1 = 3</strong></p>
+
+<h3>C. Independent Basis Paths</h3>
+<ol>
+    <li><strong>Path 1</strong>: 1 -> 2 (Ya) -> 3 (Transaksi tidak ditemukan / sudah dibayar / batal)</li>
+    <li><strong>Path 2</strong>: 1 -> 2 (Tidak) -> 4 -> 5 -> 6 -> 7 -> 8 (Berhasil dibatalkan dan kuota kembali)</li>
+    <li><strong>Path 3</strong>: 1 -> ... -> 9 (Exception saat operasi database gagal)</li>
+</ol>
+
+<h3>D. Test Cases</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Test Case ID</th>
+            <th>Skenario</th>
+            <th>Input / Kondisi</th>
+            <th>Expected Result</th>
+            <th>Basis Path</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>TC-CX-01</strong></td>
+            <td>Membatalkan pesanan fiktif</td>
+            <td><code>orderId</code> = "ORD-NOT-EXIST"</td>
+            <td>Return <code>{ success: false, error: "Transaction not found..." }</code></td>
+            <td>Path 1</td>
+        </tr>
+        <tr>
+            <td><strong>TC-CX-02</strong></td>
+            <td>Membatalkan pesanan yang valid</td>
+            <td><code>orderId</code> yang berstatus <code>pending_payment</code></td>
+            <td>Return <code>{ success: true }</code>, Stok di DB bertambah, Email dikirim</td>
+            <td>Path 2</td>
+        </tr>
+        <tr>
+            <td><strong>TC-CX-03</strong></td>
+            <td>DB gagal saat restore stok</td>
+            <td>DB connection diputus sesaat sebelum update tiket</td>
+            <td>Return <code>{ success: false, error: "Failed to cancel transaction" }</code></td>
+            <td>Path 3</td>
+        </tr>
+    </tbody>
+</table>
+
+</body>
+</html>

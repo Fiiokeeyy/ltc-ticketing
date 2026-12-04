@@ -49,9 +49,11 @@ async function importKey(secret: string): Promise<CryptoKey> {
   );
 }
 
-interface JWTPayload {
+export interface JWTPayload {
   sub: string; // email
-  role: string; // 'admin' | 'gate'
+  role: string; // 'admin' | 'gate' | 'customer'
+  userId?: string;
+  name?: string;
   iat: number; // issued at
   exp: number; // expiry
 }
@@ -59,7 +61,11 @@ interface JWTPayload {
 /**
  * Buat JWT token yang ditandatangani dengan HMAC-SHA256
  */
-export async function signToken(email: string, role: string): Promise<string> {
+export async function signToken(
+  email: string,
+  role: string,
+  extra?: { userId?: string; name?: string },
+): Promise<string> {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error("JWT_SECRET tidak dikonfigurasi.");
 
@@ -69,6 +75,8 @@ export async function signToken(email: string, role: string): Promise<string> {
   const payload: JWTPayload = {
     sub: email,
     role,
+    ...(extra?.userId ? { userId: extra.userId } : {}),
+    ...(extra?.name ? { name: extra.name } : {}),
     iat: now,
     exp: now + TOKEN_EXPIRY_HOURS * 3600,
   };

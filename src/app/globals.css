@@ -1,9 +1,142 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-html, body {
-  overflow-x: hidden;
+:root {
+  --bg-canvas: #ffffff;
+  --bg-surface: #f8fafc;
+  --bg-elevated: #ffffff;
+  --ink-primary: #111827;
+  --ink-muted: #52525b;
+  --accent-stage: #f97316;
+  --accent-stage-hover: #ea580c;
+  --accent-stage-soft: #fff1e6;
+}
+
+html,
+body {
+  overflow-x: clip;
   max-width: 100vw;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+.font-sans {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* Crisp White Neomorphism Surfaces (Solid Colors Only - Zero Gradients) */
+.neu-out {
+  background-color: #ffffff;
+  box-shadow:
+    8px 8px 22px rgba(15, 23, 42, 0.07),
+    -8px -8px 20px rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(226, 232, 240, 0.65);
+}
+
+.neu-sm {
+  background-color: #ffffff;
+  box-shadow:
+    4px 4px 12px rgba(15, 23, 42, 0.07),
+    -4px -4px 12px rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(226, 232, 240, 0.75);
+  transition:
+    box-shadow 180ms ease,
+    color 180ms ease,
+    background-color 180ms ease;
+}
+
+.neu-sm:hover {
+  box-shadow:
+    6px 6px 14px rgba(15, 23, 42, 0.1),
+    -6px -6px 14px rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(203, 213, 225, 0.85);
+}
+
+.neu-sm:active {
+  background-color: #f8fafc;
+  box-shadow:
+    inset 3px 3px 7px rgba(15, 23, 42, 0.08),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.95);
+}
+
+.neu-in {
+  background-color: #f8fafc;
+  box-shadow:
+    inset 3px 3px 8px rgba(15, 23, 42, 0.07),
+    inset -3px -3px 8px rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(226, 232, 240, 0.6);
+}
+
+.neu-elevated {
+  background-color: #ffffff;
+  box-shadow:
+    12px 12px 28px rgba(15, 23, 42, 0.08),
+    -10px -10px 24px rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(226, 232, 240, 0.7);
+}
+
+.neu-btn {
+  background-color: #ffffff;
+  color: var(--ink-primary);
+  box-shadow:
+    5px 5px 14px rgba(15, 23, 42, 0.08),
+    -5px -5px 12px rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(226, 232, 240, 0.8);
+  transition:
+    box-shadow 180ms ease,
+    color 180ms ease,
+    background-color 180ms ease;
+}
+
+.neu-btn:hover {
+  color: var(--accent-stage-hover);
+  box-shadow:
+    7px 7px 16px rgba(15, 23, 42, 0.11),
+    -6px -6px 14px rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(203, 213, 225, 0.9);
+}
+
+.neu-btn:active {
+  background-color: #f8fafc;
+  box-shadow:
+    inset 4px 4px 8px rgba(15, 23, 42, 0.09),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.95);
+}
+
+.neu-btn-primary {
+  background-color: var(--accent-stage);
+  color: #ffffff;
+  box-shadow:
+    5px 5px 12px rgba(15, 23, 42, 0.15),
+    -4px -4px 10px rgba(255, 255, 255, 0.95),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.32),
+    inset -2px -2px 5px rgba(154, 52, 18, 0.24);
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.neu-btn-primary:hover {
+  background-color: var(--accent-stage-hover);
+  box-shadow:
+    6px 6px 14px rgba(15, 23, 42, 0.18),
+    -5px -5px 12px rgba(255, 255, 255, 1),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.38),
+    inset -2px -2px 5px rgba(154, 52, 18, 0.28);
+}
+
+.neu-btn-primary:active {
+  box-shadow:
+    inset 4px 4px 9px rgba(154, 52, 18, 0.45),
+    inset -3px -3px 7px rgba(255, 178, 125, 0.35);
 }
 
 /* Hide scrollbar utility */
@@ -18,34 +151,32 @@ html, body {
 
 /* Print Styles untuk E-Tiket */
 @media print {
-  /* Hide elements that shouldn't be printed */
   .print\:hidden {
     display: none !important;
   }
 
-  /* Remove page margins */
   @page {
     margin: 0.5cm;
   }
 
-  /* Reset body background for print */
   body {
     background: white !important;
   }
 
-  /* Ensure ticket card prints properly */
   .print\:shadow-none {
     box-shadow: none !important;
   }
 
-  /* Prevent page breaks inside important sections */
   .print\:break-inside-avoid {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  /* Fix background colors for print */
   .print\:bg-white {
     background-color: white !important;
+  }
+
+  .print\:transform-none {
+    transform: none !important;
   }
 }

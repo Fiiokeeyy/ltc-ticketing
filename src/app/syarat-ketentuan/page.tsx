@@ -11,8 +11,13 @@ export default function SyaratKetentuanPage() {
   return (
     <div className="min-h-screen bg-white">
       <PageHero
-        icon={<FileText className="h-12 w-12 text-orange-500" />}
-        title={<>Syarat & <span className="text-orange-500">Ketentuan</span></>}
+        badge={
+          <>
+            <FileText className="h-3.5 w-3.5" />
+            Ketentuan Resmi
+          </>
+        }
+        title={<>Syarat &amp; <span className="text-orange-500">Ketentuan</span></>}
         description="Harap baca dengan teliti sebelum melakukan pemesanan tiket"
         maxWidth="4xl"
       />
@@ -125,7 +130,7 @@ export default function SyaratKetentuanPage() {
               4. Kebijakan Pembatalan dan Pengembalian Dana
             </h2>
             <div className="space-y-3 text-zinc-700">
-              <div className="rounded-lg border-l-4 border-red-500 bg-red-50 p-4">
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
                 <p className="flex items-start gap-2 font-semibold text-red-700">
                   <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
                   <span>

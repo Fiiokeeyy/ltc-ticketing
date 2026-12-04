@@ -6,6 +6,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { transactions, events, tickets } from "@/db/schema";
 import { sendStatusUpdateEmail } from "@/lib/mailer";
 import { sendPaymentEmail } from "@/lib/mailer";
+import { getCurrentSession } from "@/actions/authActions";
 
 interface CreateTransactionData {
   eventId: string;
@@ -20,6 +21,14 @@ interface CreateTransactionData {
 
 export async function createTransaction(data: CreateTransactionData) {
   try {
+    const session = await getCurrentSession();
+    if (!session) {
+      return {
+        success: false,
+        error: "Silakan login terlebih dahulu untuk memesan tiket.",
+      };
+    }
+
     // Generate unique order ID
     const orderId = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
@@ -49,6 +58,7 @@ export async function createTransaction(data: CreateTransactionData) {
     // Insert transaction to database
     await db.insert(transactions).values({
       id: orderId,
+      userId: session.userId,
       eventId: data.eventId,
       customerName: data.customerName,
       customerEmail: data.customerEmail,

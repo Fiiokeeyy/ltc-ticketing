@@ -1,6 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { MotionConfig } from "framer-motion";
+import LenisProvider from "@/components/motion/LenisProvider";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 
@@ -11,21 +13,31 @@ interface LayoutWrapperProps {
 export default function LayoutWrapper({ children }: LayoutWrapperProps) {
   const pathname = usePathname();
 
-  // Tidak tampilkan Navbar/Footer untuk route admin (termasuk /admin/login)
-  if (pathname.startsWith("/admin")) {
-    return <>{children}</>;
+  const hideChrome =
+    pathname.startsWith("/admin") ||
+    pathname === "/login" ||
+    pathname === "/register";
+
+  if (hideChrome) {
+    return (
+      <MotionConfig reducedMotion="user">
+        {children}
+      </MotionConfig>
+    );
   }
 
-  // Render Navbar and Footer for all other routes
   return (
-    <>
-      <div className="print:hidden">
-        <Navbar />
-      </div>
-      {children}
-      <div className="print:hidden">
-        <Footer />
-      </div>
-    </>
+    <MotionConfig reducedMotion="user">
+      <LenisProvider>
+        <div className="print:hidden">
+          <Navbar />
+          <div className="h-[64px]" aria-hidden="true" />
+        </div>
+        {children}
+        <div className="pb-20 print:hidden lg:pb-0">
+          <Footer />
+        </div>
+      </LenisProvider>
+    </MotionConfig>
   );
 }

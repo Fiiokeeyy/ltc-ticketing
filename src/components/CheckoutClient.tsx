@@ -43,21 +43,27 @@ interface CheckoutClientProps {
   event: Event;
   ticketCategories: Ticket[];
   paymentMethods: PaymentMethod[];
+  initialUser?: {
+    name: string;
+    email: string;
+    phone: string;
+  };
 }
 
 export default function CheckoutClient({
   event,
   ticketCategories,
   paymentMethods,
+  initialUser,
 }: CheckoutClientProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
 
   // Form state
   const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    whatsapp: "",
+    name: initialUser?.name || "",
+    email: initialUser?.email || "",
+    whatsapp: initialUser?.phone || "",
     categoryId: ticketCategories[0]?.id || "",
     quantity: 1,
     paymentMethod: "",

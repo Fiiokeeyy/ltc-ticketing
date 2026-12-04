@@ -25,6 +25,8 @@ interface EventDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   event: Event;
+  isLoggedIn?: boolean;
+  onRequireLogin?: (eventId: string) => void;
 }
 
 //Animation phase
@@ -83,7 +85,13 @@ function useModalAnimation(isOpen: boolean) {
   return { phase, isIn, isMounted };
 }
 
-export default function EventDetailModal({ isOpen, onClose, event }: EventDetailModalProps) {
+export default function EventDetailModal({
+  isOpen,
+  onClose,
+  event,
+  isLoggedIn = true,
+  onRequireLogin,
+}: EventDetailModalProps) {
   const { isIn, isMounted } = useModalAnimation(isOpen);
 
   // ESC key — kept here so onClose is in scope without stale closure issues
@@ -163,6 +171,8 @@ export default function EventDetailModal({ isOpen, onClose, event }: EventDetail
           minPrice={minPrice}
           isMobile
           onClose={onClose}
+          isLoggedIn={isLoggedIn}
+          onRequireLogin={onRequireLogin}
         />
       </div>
 
@@ -180,6 +190,8 @@ export default function EventDetailModal({ isOpen, onClose, event }: EventDetail
             minPrice={minPrice}
             isMobile={false}
             onClose={onClose}
+            isLoggedIn={isLoggedIn}
+            onRequireLogin={onRequireLogin}
           />
         </div>
       </div>
@@ -196,9 +208,22 @@ interface ModalContentProps {
   minPrice: number;
   isMobile: boolean;
   onClose: () => void;
+  isLoggedIn: boolean;
+  onRequireLogin?: (eventId: string) => void;
 }
 
-function ModalContent({ event, dateStr, timeStr, minPrice, isMobile, onClose }: ModalContentProps) {
+function ModalContent({
+  event,
+  dateStr,
+  timeStr,
+  minPrice,
+  isMobile,
+  onClose,
+  isLoggedIn,
+  onRequireLogin,
+}: ModalContentProps) {
+  const [posterError, setPosterError] = useState(false);
+
   return (
     <>
       {/* Absolute Close button (Shared) */}
@@ -222,24 +247,26 @@ function ModalContent({ event, dateStr, timeStr, minPrice, isMobile, onClose }: 
             </div>
           )}
 
-          {event.posterUrl ? (
+          {event.posterUrl && !posterError ? (
             <div className="relative h-48 sm:h-full w-full">
               <Image
                 src={event.posterUrl}
                 alt={event.title}
                 fill
+                unoptimized
+                onError={() => setPosterError(true)}
                 className="object-cover sm:object-center transition-transform duration-700 hover:scale-105"
                 sizes="(max-width: 640px) 100vw, 45vw"
                 priority
               />
-              <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-black/10 sm:hidden" />
+              <div className="absolute inset-0 bg-black/50 sm:hidden" />
               <div className="absolute bottom-0 left-0 right-0 p-5 sm:hidden">
                 <h2 className="text-xl font-extrabold leading-snug tracking-tight text-white drop-shadow-lg">{event.title}</h2>
               </div>
             </div>
           ) : (
-            <div className="flex h-40 sm:h-full w-full flex-col items-center justify-center bg-linear-to-br from-orange-100 to-orange-200 p-5 text-center">
-              <Ticket className="mb-3 h-12 w-12 text-orange-400 sm:mb-4 sm:h-16 sm:w-16" />
+            <div className="flex h-40 sm:h-full w-full flex-col items-center justify-center bg-[#fff1e6] p-5 text-center">
+              <Ticket className="mb-3 h-12 w-12 text-orange-500 sm:mb-4 sm:h-16 sm:w-16" />
               <h2 className="text-xl font-extrabold leading-tight text-orange-950 sm:hidden">{event.title}</h2>
             </div>
           )}
@@ -308,14 +335,25 @@ function ModalContent({ event, dateStr, timeStr, minPrice, isMobile, onClose }: 
               <p className="text-sm font-medium text-zinc-400">Tiket tidak tersedia</p>
             )}
 
-            <Link
-              href={`/checkout/${event.id}`}
-              onClick={onClose}
-              className="group shrink-0 flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-orange-600 hover:shadow-xl hover:shadow-orange-600/30 active:translate-y-0 active:scale-95"
-            >
-              <Ticket className="h-4 w-4 transition-transform group-hover:rotate-12" />
-              <span>Beli Tiket</span>
-            </Link>
+            {isLoggedIn ? (
+              <Link
+                href={`/checkout/${event.id}`}
+                onClick={onClose}
+                className="neu-btn-primary shrink-0 flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold"
+              >
+                <Ticket className="h-4 w-4" />
+                <span>Beli Tiket</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onRequireLogin?.(event.id)}
+                className="neu-btn-primary shrink-0 flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold cursor-pointer"
+              >
+                <Ticket className="h-4 w-4" />
+                <span>Beli Tiket</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

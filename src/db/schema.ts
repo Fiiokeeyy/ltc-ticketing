@@ -9,7 +9,8 @@ export const users = sqliteTable(
     name: text("name", { length: 255 }).notNull(),
     email: text("email", { length: 320 }).notNull().unique(),
     role: text("role", { length: 50 }).notNull(),
-    // Nullable: hanya diisi untuk akun Admin & Gate, bukan Customer
+    phone: text("phone", { length: 30 }),
+    // Nullable untuk akun guest/legacy; wajib untuk Admin, Gate, & Customer terdaftar
     password: text("password", { length: 255 }),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   },
@@ -66,6 +67,9 @@ export const transactions = sqliteTable(
   "transactions",
   {
     id: text("id", { length: 36 }).primaryKey().notNull(),
+    userId: text("user_id", { length: 255 }).references(() => users.id, {
+      onDelete: "set null",
+    }),
     eventId: text("event_id")
       .notNull()
       .references(() => events.id, { onDelete: "restrict" }),

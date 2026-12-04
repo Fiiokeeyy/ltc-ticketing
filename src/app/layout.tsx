@@ -1,27 +1,44 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins } from "next/font/google";
+import {
+  Playfair_Display,
+  Plus_Jakarta_Sans,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
 import ThemeProvider from "@/components/ThemeProvider";
 import LayoutWrapper from "@/components/LayoutWrapper";
 
-const poppins = Poppins({
-  weight: ["300", "400", "500", "600", "700"],
+const playfair = Playfair_Display({
+  weight: ["600", "700", "800"],
   subsets: ["latin"],
-  variable: "--font-poppins",
+  variable: "--font-display",
+  display: "swap",
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  weight: ["400", "500", "600", "700", "800"],
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  variable: "--font-mono",
   display: "swap",
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
 };
 
 export const metadata: Metadata = {
-  title: "Katalog LTC Indonesia",
+  title: "LTC Indonesia — Official E-Ticketing Pertunjukan Teater",
   description:
-    "Temukan tiket pertunjukan teater dan event pilihan dari LTC Indonesia",
+    "Platform pemesanan tiket resmi untuk pertunjukan teater LTC Indonesia. Cepat, aman, dan interaktif.",
 };
 
 export default function RootLayout({
@@ -30,7 +47,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" suppressHydrationWarning>
+    <html
+      lang="id"
+      suppressHydrationWarning
+      className={`${playfair.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -48,10 +69,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body
-        className={`${poppins.variable} flex min-h-full flex-col bg-white font-sans antialiased overflow-x-hidden`}
-        style={{ fontFamily: "var(--font-poppins), system-ui, sans-serif" }}
-      >
+      <body className="flex min-h-screen flex-col bg-white font-sans text-zinc-900 antialiased overflow-x-clip">
         <ThemeProvider>
           <LayoutWrapper>
             <main className="flex-1">{children}</main>

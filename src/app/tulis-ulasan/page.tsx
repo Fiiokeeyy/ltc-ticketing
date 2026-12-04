@@ -73,12 +73,15 @@ export default function TulisUlasanPage() {
   return (
     <div className="min-h-screen bg-white">
       <PageHero
-        icon={<MessageSquare className="h-12 w-12 text-orange-500" />}
-        title="Bagikan Pengalaman Anda"
-        description={
-          <>Ceritakan kesan dan pengalaman Anda bersama{" "}<span className="font-semibold text-orange-500">LTC Indonesia</span></>
+        badge={
+          <>
+            <MessageSquare className="h-3.5 w-3.5" />
+            Ulasan Penonton
+          </>
         }
-        maxWidth="xl"
+        title="Bagikan Pengalaman Anda"
+        description="Ceritakan kesan dan pengalaman Anda menyaksikan pertunjukan bersama LTC Indonesia."
+        maxWidth="3xl"
       />
 
       {/* Form Section */}
