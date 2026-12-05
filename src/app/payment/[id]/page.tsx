@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import Link from "next/link";
 import { db } from "@/db";
 import { paymentMethods } from "@/db/schema";
 import { notFound } from "next/navigation";
@@ -14,6 +15,7 @@ import {
   Phone,
   CreditCard,
   Landmark,
+  LayoutDashboard,
 } from "lucide-react";
 import { getTransactionById } from "@/actions/transactionActions";
 import PaymentTimer from "@/components/PaymentTimer";
@@ -75,9 +77,27 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
   const PaymentIcon = selectedPayment.type === 'qris' ? QrCode : selectedPayment.type === 'bank_transfer' ? Landmark : CreditCard;
 
   return (
-    <div className="min-h-screen bg-zinc-50 py-8 md:py-12">
+    <div className="min-h-screen bg-white py-8 md:py-12">
       {/* Container diperlebar sedikit agar rasio 60/40 terlihat lebih lega */}
       <div className="mx-auto max-w-5xl px-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/dashboard"
+            className="neu-sm inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-zinc-800 hover:text-orange-600"
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            Kembali ke Dashboard
+          </Link>
+          {transaction.status === "verified" && (
+            <Link
+              href={`/e-tiket/${transaction.id}`}
+              className="neu-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold"
+            >
+              <QrCode className="h-4 w-4" />
+              Buka E-Tiket QR
+            </Link>
+          )}
+        </div>
         
         {/* Status Banner */}
         {transaction.status === "cancelled" ? (
@@ -116,6 +136,42 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
                 Bukti pembayaran Anda sedang diverifikasi oleh tim kami.
               </p>
             </div>
+          </div>
+        ) : transaction.status === "rejected" ? (
+          <div className="mb-8 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <AlertCircle className="h-6 w-6 shrink-0 text-amber-600" />
+            <div className="flex-1">
+              <h3 className="font-semibold text-amber-900">
+                Pembayaran Ditolak
+              </h3>
+              <p className="text-sm text-amber-800">
+                Bukti pembayaran untuk pesanan ini ditolak dan kuota kursi telah dikembalikan. Silakan buat pesanan baru di halaman jadwal pertunjukan.
+              </p>
+            </div>
+            <Link
+              href="/tiket"
+              className="neu-btn-primary shrink-0 rounded-xl px-4 py-2 text-xs font-bold"
+            >
+              Pesan Ulang
+            </Link>
+          </div>
+        ) : transaction.status === "cancelled" ? (
+          <div className="mb-8 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
+            <AlertCircle className="h-6 w-6 shrink-0 text-red-600" />
+            <div className="flex-1">
+              <h3 className="font-semibold text-red-900">
+                Pesanan Dibatalkan
+              </h3>
+              <p className="text-sm text-red-700">
+                Pesanan ini telah dibatalkan. Silakan buat pesanan baru jika masih ingin menonton pertunjukan.
+              </p>
+            </div>
+            <Link
+              href="/tiket"
+              className="neu-btn-primary shrink-0 rounded-xl px-4 py-2 text-xs font-bold"
+            >
+              Lihat Jadwal
+            </Link>
           </div>
         ) : transaction.status === "verified" ? (
           <div className="mb-8 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4">

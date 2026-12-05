@@ -30,10 +30,11 @@ export default function ScannerPage() {
   const [isCameraActive, setIsCameraActive] = useState(true);
 
   const handleScan = async (qrValue: string) => {
-    if (isProcessing) return;
+    const trimmed = qrValue?.trim();
+    if (!trimmed || isProcessing || scanResult !== null) return;
     setIsProcessing(true);
     setScanResult(null);
-    const result = await verifyTicket(qrValue);
+    const result = await verifyTicket(trimmed);
     setScanResult(result);
     setIsProcessing(false);
   };
@@ -95,12 +96,33 @@ export default function ScannerPage() {
               {isCameraActive ? (
                 <>
                   <Scanner
-                    onScan={(result) => handleScan(result[0].rawValue)}
+                    onScan={(result) => {
+                      const raw = result?.[0]?.rawValue;
+                      if (raw) handleScan(raw);
+                    }}
+                    paused={isProcessing || Boolean(scanResult)}
                     sound={true}
                     constraints={{ facingMode: "environment" }}
                     components={{ torch: true, finder: true }}
                     styles={{ container: { width: "100%", height: "100%" } }}
                   />
+                  {scanResult && !isProcessing && (
+                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950/70 p-6 text-center text-white">
+                      <p className="text-sm font-bold">
+                        Pemindaian Dijeda Sementara
+                      </p>
+                      <p className="mt-1 text-xs text-zinc-300">
+                        Klik tombol di panel hasil untuk memindai tiket berikutnya.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="mt-4 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-600 cursor-pointer"
+                      >
+                        Scan Tiket Berikutnya
+                      </button>
+                    </div>
+                  )}
                   {isProcessing && (
                     <div className="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center z-10">
                       <div className="flex flex-col items-center gap-3">

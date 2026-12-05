@@ -1,22 +1,7 @@
 "use client";
 
-import { ThemeProvider as NextThemesProvider } from "next-themes";
-import { type ThemeProviderProps } from "next-themes";
+import type { ReactNode } from "react";
 
-export default function ThemeProvider({
-  children,
-  ...props
-}: ThemeProviderProps) {
-  return (
-    <NextThemesProvider
-      {...props}
-      attribute="class"
-      defaultTheme="light"
-      forcedTheme="light"
-      enableSystem={false}
-      storageKey="ltc-theme"
-    >
-      {children}
-    </NextThemesProvider>
-  );
+export default function ThemeProvider({ children }: { children: ReactNode }) {
+  return <>{children}</>;
 }

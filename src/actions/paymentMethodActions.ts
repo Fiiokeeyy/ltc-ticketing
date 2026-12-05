@@ -4,9 +4,15 @@ import { db } from "@/db";
 import { paymentMethods } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { requireSession } from "@/actions/authActions";
 
 export async function getPaymentMethods() {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
     const data = await db
       .select()
       .from(paymentMethods)
@@ -43,6 +49,11 @@ export async function createPaymentMethod(data: {
   isActive?: boolean;
 }) {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
     await db.insert(paymentMethods).values({
       ...data,
       createdAt: new Date(),
@@ -71,6 +82,11 @@ export async function updatePaymentMethod(
   }>
 ) {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
     await db
       .update(paymentMethods)
       .set(data)
@@ -88,6 +104,11 @@ export async function updatePaymentMethod(
 
 export async function togglePaymentMethodStatus(id: string, currentStatus: boolean) {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
     await db
       .update(paymentMethods)
       .set({ isActive: !currentStatus })
@@ -105,6 +126,11 @@ export async function togglePaymentMethodStatus(id: string, currentStatus: boole
 
 export async function deletePaymentMethod(id: string) {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
     await db.delete(paymentMethods).where(eq(paymentMethods.id, id));
     
     revalidatePath("/admin/payment-methods");

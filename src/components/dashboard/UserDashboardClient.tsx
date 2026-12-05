@@ -19,6 +19,7 @@ import {
   MessageSquare,
   ChevronRight,
   Plus,
+  ShieldCheck,
 } from "lucide-react";
 import {
   FadeIn,
@@ -30,6 +31,7 @@ import TicketOrderCard, {
   DashboardOrderItem,
 } from "@/components/dashboard/TicketOrderCard";
 import ProfileSettingsForm from "@/components/dashboard/ProfileSettingsForm";
+import ConfirmModal from "@/components/modal/ConfirmModal";
 import { logoutAction } from "@/actions/authActions";
 
 interface UserDashboardClientProps {
@@ -58,6 +60,8 @@ export default function UserDashboardClient({
   const [statusFilter, setStatusFilter] =
     useState<(typeof FILTERS)[number]["id"]>("all");
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const activeTicketsCount = orders.filter(
     (o) => o.status === "verified",
@@ -79,11 +83,19 @@ export default function UserDashboardClient({
     return order.status === "rejected" || order.status === "cancelled";
   });
 
-  const handleLogout = async () => {
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
     setIsMobileSheetOpen(false);
     await logoutAction();
+    setShowLogoutConfirm(false);
+    setIsLoggingOut(false);
     router.push("/");
     router.refresh();
+  };
+
+  const requestLogout = () => {
+    setIsMobileSheetOpen(false);
+    setShowLogoutConfirm(true);
   };
 
   return (
@@ -103,6 +115,15 @@ export default function UserDashboardClient({
             </div>
 
             <div className="hidden flex-wrap items-center gap-3 md:flex">
+              {(user.role === "admin" || user.role === "gate") && (
+                <Link
+                  href={user.role === "gate" ? "/admin/scanner" : "/admin"}
+                  className="neu-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-[#111827] hover:text-orange-600"
+                >
+                  <ShieldCheck className="h-4 w-4 text-orange-500" />
+                  {user.role === "gate" ? "Buka Scanner Gate" : "Panel Admin"}
+                </Link>
+              )}
               <Link
                 href="/tiket"
                 className="neu-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
@@ -112,7 +133,7 @@ export default function UserDashboardClient({
               </Link>
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={requestLogout}
                 className="neu-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-zinc-700 hover:text-red-600 cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
@@ -475,7 +496,7 @@ export default function UserDashboardClient({
                 </div>
                 <button
                   type="button"
-                  onClick={handleLogout}
+                  onClick={requestLogout}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-4 py-2 text-xs font-bold text-red-600 cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
@@ -486,6 +507,18 @@ export default function UserDashboardClient({
           </div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={handleConfirmLogout}
+        title="Keluar dari Akun?"
+        description="Anda akan keluar dari sesi Portal Penonton LTC Indonesia saat ini."
+        confirmText="Ya, Keluar"
+        cancelText="Batal"
+        variant="warning"
+        isLoading={isLoggingOut}
+      />
     </div>
   );
 }

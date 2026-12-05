@@ -4,7 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getAdminRole } from "@/actions/authActions";
+import { getCurrentSession } from "@/actions/authActions";
+import ConfirmModal from "@/components/modal/ConfirmModal";
 import {
   LayoutDashboard,
   Receipt,
@@ -24,14 +25,25 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [role, setRole] = useState<string | null>(null);
+  const [userName, setUserName] = useState<string>("Staff");
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
-    getAdminRole().then(setRole);
+    getCurrentSession().then((session) => {
+      if (session) {
+        setRole(session.role);
+        setUserName(session.name);
+      }
+    });
   }, []);
 
-  const handleLogout = async () => {
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
+    setShowLogoutConfirm(false);
+    setIsLoggingOut(false);
+    router.push("/login?portal=staff");
     router.refresh();
   };
 
@@ -109,12 +121,14 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           {/* Admin Profile */}
           <div className="border-b border-zinc-800 p-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-linear-to-br from-orange-400 to-orange-500 text-lg font-bold shadow-lg">
-                A
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-500 text-lg font-bold text-white shadow-lg">
+                {userName.charAt(0).toUpperCase()}
               </div>
-              <div>
-                <p className="font-semibold">Halo, Admin!</p>
-                <p className="text-xs text-zinc-400">Administrator</p>
+              <div className="min-w-0">
+                <p className="truncate font-semibold">Halo, {userName}</p>
+                <p className="text-xs text-zinc-400">
+                  {role === "gate" ? "Petugas Gate" : "Administrator"}
+                </p>
               </div>
             </div>
           </div>
@@ -158,7 +172,8 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           {/* Bottom Actions */}
           <div className="border-t border-zinc-800 p-4 space-y-1">
             <button
-              onClick={handleLogout}
+              type="button"
+              onClick={() => setShowLogoutConfirm(true)}
               className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300 cursor-pointer"
             >
               <LogOut className="h-5 w-5" />
@@ -167,6 +182,18 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </div>
         </div>
       </aside>
+
+      <ConfirmModal
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={handleConfirmLogout}
+        title="Keluar dari Panel Staff?"
+        description="Sesi Admin/Petugas Gate Anda akan diakhiri. Anda dapat masuk kembali kapan saja melalui portal Staff."
+        confirmText="Ya, Keluar"
+        cancelText="Batal"
+        variant="warning"
+        isLoading={isLoggingOut}
+      />
     </>
   );
 }

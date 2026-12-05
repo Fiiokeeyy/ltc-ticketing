@@ -5,6 +5,7 @@ import { testimonials } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createId } from "@paralleldrive/cuid2";
+import { requireSession } from "@/actions/authActions";
 
 interface SubmitTestimonialInput {
   name: string;
@@ -133,6 +134,11 @@ export async function updateTestimonialStatus(
   newStatus: "approved" | "rejected",
 ): Promise<ActionResult> {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, message: auth.error };
+    }
+
     await db
       .update(testimonials)
       .set({ status: newStatus })

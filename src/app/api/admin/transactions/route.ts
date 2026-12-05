@@ -2,11 +2,14 @@ import { db } from "@/db";
 import { transactions, events } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { expireStalePendingTransactions } from "@/actions/transactionActions";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    await expireStalePendingTransactions();
+
     // Fetch all transactions with event data using LEFT JOIN
     const allTransactions = await db
       .select({

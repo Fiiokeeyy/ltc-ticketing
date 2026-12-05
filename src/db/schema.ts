@@ -1,4 +1,10 @@
-import { sqliteTable, text, integer, check } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  text,
+  integer,
+  check,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 // Users Table
@@ -32,6 +38,7 @@ export const events = sqliteTable(
     description: text("description", { length: 2000 }),
     posterUrl: text("poster_url", { length: 500 }),
     showDate: integer("show_date", { mode: "timestamp" }).notNull(),
+    isArchived: integer("is_archived", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   },
   (table) => ({
@@ -148,3 +155,41 @@ export const paymentMethods = sqliteTable(
 
 export type PaymentMethod = typeof paymentMethods.$inferSelect;
 export type NewPaymentMethod = typeof paymentMethods.$inferInsert;
+
+// Ticket Scans Table (Anti-Replay Check-In Log per Ticket Index)
+export const ticketScans = sqliteTable(
+  "ticket_scans",
+  {
+    id: text("id", { length: 64 }).primaryKey().notNull(),
+    transactionId: text("transaction_id", { length: 36 })
+      .notNull()
+      .references(() => transactions.id, { onDelete: "cascade" }),
+    ticketIndex: integer("ticket_index").notNull(),
+    scannedBy: text("scanned_by", { length: 320 }).notNull(),
+    scannedAt: integer("scanned_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => ({
+    uniqueTicketIdx: uniqueIndex("ticket_scans_tx_idx_unique").on(
+      table.transactionId,
+      table.ticketIndex,
+    ),
+  }),
+);
+
+export type TicketScan = typeof ticketScans.$inferSelect;
+export type NewTicketScan = typeof ticketScans.$inferInsert;
+
+// Password Reset Tokens Table (Single-use SHA-256 Token with Expiry)
+export const passwordResetTokens = sqliteTable("password_reset_tokens", {
+  id: text("id", { length: 64 }).primaryKey().notNull(),
+  userId: text("user_id", { length: 255 })
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash", { length: 128 }).notNull().unique(),
+  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  usedAt: integer("used_at", { mode: "timestamp" }),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+export type NewPasswordResetToken = typeof passwordResetTokens.$inferInsert;

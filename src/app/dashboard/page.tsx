@@ -3,6 +3,7 @@ import { desc, eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import { transactions, events } from "@/db/schema";
 import { getCurrentSession } from "@/actions/authActions";
+import { expireStalePendingTransactions } from "@/actions/transactionActions";
 import UserDashboardClient from "@/components/dashboard/UserDashboardClient";
 import type { DashboardOrderItem } from "@/components/dashboard/TicketOrderCard";
 
@@ -13,6 +14,8 @@ export default async function DashboardPage() {
   if (!session) {
     redirect("/login?from=/dashboard");
   }
+
+  await expireStalePendingTransactions();
 
   const rows = await db
     .select({

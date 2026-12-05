@@ -1,15 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Calendar, Clock, MapPin, Ticket, Search } from "lucide-react";
 import Image from "next/image";
 import EventDetailModal from "./EventDetailModal";
 import LoginRequiredModal from "@/components/modal/LoginRequiredModal";
 import Interactive3DCard from "@/components/motion/Interactive3DCard";
-import {
-  StaggerContainer,
-  StaggerItem,
-} from "@/components/motion/MotionPrimitives";
 
 interface Event {
   id: string;
@@ -30,17 +27,38 @@ interface Event {
 interface EventsGridProps {
   events: Event[];
   isLoggedIn?: boolean;
+  serverNowMs?: number;
 }
 
-export default function EventsGrid({ events, isLoggedIn = false }: EventsGridProps) {
+export default function EventsGrid({
+  events,
+  isLoggedIn = false,
+  serverNowMs,
+}: EventsGridProps) {
+  const shouldReduceMotion = useReducedMotion();
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
-  const [authRedirectTarget, setAuthRedirectTarget] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
-
-  const filteredEvents = events.filter((ev) =>
-    ev.title.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+  const [authRedirectTarget, setAuthRedirectTarget] = useState<string | null>(
+    null,
   );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [timeFilter, setTimeFilter] = useState<"upcoming" | "past">("upcoming");
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [fallbackNowMs] = useState<number>(() => Date.now());
+  const nowMs = serverNowMs ?? fallbackNowMs;
+  const upcomingCount = events.filter(
+    (ev) => new Date(ev.showDate).getTime() >= nowMs,
+  ).length;
+  const pastCount = events.length - upcomingCount;
+
+  const filteredEvents = events.filter((ev) => {
+    const evTime = new Date(ev.showDate).getTime();
+    const matchesTab =
+      timeFilter === "upcoming" ? evTime >= nowMs : evTime < nowMs;
+    const matchesSearch = ev.title
+      .toLowerCase()
+      .includes(searchQuery.trim().toLowerCase());
+    return matchesTab && matchesSearch;
+  });
 
   if (events.length === 0) {
     return (
@@ -59,15 +77,33 @@ export default function EventsGrid({ events, isLoggedIn = false }: EventsGridPro
 
   return (
     <>
-      {/* Search Bar */}
+      {/* Filter Tabs + Search Bar */}
       <div className="mb-10 flex flex-col items-center justify-between gap-4 sm:flex-row">
-        <p className="text-sm font-semibold text-zinc-600">
-          Menampilkan{" "}
-          <span className="font-mono font-bold text-zinc-900">
-            {filteredEvents.length}
-          </span>{" "}
-          pertunjukan
-        </p>
+        <div className="neu-in inline-flex rounded-2xl p-1.5">
+          <button
+            type="button"
+            onClick={() => setTimeFilter("upcoming")}
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+              timeFilter === "upcoming"
+                ? "bg-[#111827] text-white"
+                : "text-zinc-600 hover:text-zinc-900"
+            }`}
+          >
+            Jadwal Aktif ({upcomingCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTimeFilter("past")}
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+              timeFilter === "past"
+                ? "bg-[#111827] text-white"
+                : "text-zinc-600 hover:text-zinc-900"
+            }`}
+          >
+            Telah Berlalu ({pastCount})
+          </button>
+        </div>
+
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
@@ -83,16 +119,25 @@ export default function EventsGrid({ events, isLoggedIn = false }: EventsGridPro
       {filteredEvents.length === 0 ? (
         <div className="neu-out rounded-3xl p-10 text-center">
           <p className="text-sm font-semibold text-zinc-700">
-            Tidak ada pertunjukan yang cocok dengan pencarian &ldquo;{searchQuery}&rdquo;.
+            {searchQuery.trim()
+              ? `Tidak ada pertunjukan yang cocok dengan "${searchQuery}".`
+              : timeFilter === "upcoming"
+                ? "Belum ada jadwal pertunjukan aktif mendatang saat ini."
+                : "Belum ada arsip pertunjukan yang telah berlalu."}
           </p>
         </div>
       ) : (
-        <StaggerContainer className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
           {filteredEvents.map((event) => {
             const minPrice =
               event.tickets.length > 0
                 ? Math.min(...event.tickets.map((t) => t.price))
                 : 0;
+            const totalStock = event.tickets.reduce(
+              (sum, t) => sum + t.stockQuota,
+              0,
+            );
+            const isPast = new Date(event.showDate).getTime() < nowMs;
 
             const eventDate = new Date(event.showDate);
             const dateStr = eventDate.toLocaleDateString("id-ID", {
@@ -106,11 +151,18 @@ export default function EventsGrid({ events, isLoggedIn = false }: EventsGridPro
             });
 
             return (
-              <StaggerItem key={event.id}>
+              <motion.div
+                key={`${timeFilter}-${event.id}`}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
                 <Interactive3DCard maxTilt={6} className="h-full">
                   <div
                     onClick={() => setSelectedEvent(event)}
-                    className="neu-out flex h-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-white/80 transition-colors duration-200 hover:border-orange-300"
+                    className={`neu-out flex h-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-white/80 transition-colors duration-200 hover:border-orange-300 ${
+                      isPast ? "opacity-80" : ""
+                    }`}
                   >
                     {/* Event Poster */}
                     {event.posterUrl && !brokenImages[event.id] ? (
@@ -139,6 +191,24 @@ export default function EventsGrid({ events, isLoggedIn = false }: EventsGridPro
                     {/* Event Content */}
                     <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
                       <div>
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span
+                            className={`rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase ${
+                              isPast
+                                ? "bg-zinc-200 text-zinc-700"
+                                : totalStock <= 0
+                                  ? "bg-red-100 text-red-700"
+                                  : "bg-[#fff1e6] text-orange-600"
+                            }`}
+                          >
+                            {isPast
+                              ? "Selesai"
+                              : totalStock <= 0
+                                ? "Habis"
+                                : `Sisa ${totalStock} Kursi`}
+                          </span>
+                        </div>
+
                         <h2 className="font-display line-clamp-2 text-xl font-bold leading-snug text-zinc-900">
                           {event.title}
                         </h2>
@@ -159,7 +229,7 @@ export default function EventsGrid({ events, isLoggedIn = false }: EventsGridPro
                         </div>
                       </div>
 
-                      <div className="mt-6 flex items-center justify-between border-t border-zinc-300/60 pt-4">
+                      <div className="mt-6 flex items-center justify-between border-t border-zinc-200/80 pt-4">
                         <div>
                           <p className="text-[11px] font-medium text-zinc-500">
                             Mulai dari
@@ -173,17 +243,23 @@ export default function EventsGrid({ events, isLoggedIn = false }: EventsGridPro
                           </p>
                         </div>
 
-                        <span className="neu-btn-primary rounded-xl px-4 py-2 text-xs font-bold">
-                          Pilih Tiket
+                        <span
+                          className={
+                            isPast
+                              ? "neu-sm rounded-xl px-4 py-2 text-xs font-bold text-zinc-500"
+                              : "neu-btn-primary rounded-xl px-4 py-2 text-xs font-bold"
+                          }
+                        >
+                          {isPast ? "Lihat Detail" : "Pilih Tiket"}
                         </span>
                       </div>
                     </div>
                   </div>
                 </Interactive3DCard>
-              </StaggerItem>
+              </motion.div>
             );
           })}
-        </StaggerContainer>
+        </div>
       )}
 
       {selectedEvent && (
@@ -191,6 +267,7 @@ export default function EventsGrid({ events, isLoggedIn = false }: EventsGridPro
           event={selectedEvent}
           isOpen={Boolean(selectedEvent)}
           isLoggedIn={isLoggedIn}
+          isPastEvent={new Date(selectedEvent.showDate).getTime() < nowMs}
           onRequireLogin={(eventId) => {
             setSelectedEvent(null);
             setAuthRedirectTarget(`/checkout/${eventId}`);

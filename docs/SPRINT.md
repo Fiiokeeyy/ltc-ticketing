@@ -9,8 +9,8 @@
 | Nama | Peran | Fokus Utama |
 | :--- | :--- | :--- |
 | **Aufa Wafi** | Lead Architecture & Backend Flow | Skema Drizzle DB, Auth (`bcryptjs` + JWT), `src/proxy.ts` RBAC, Server Actions, Alur Checkout-to-Dashboard & Keamanan |
-| **Ivandhika Satria** | UI/UX, Motion & 3D Engineering | Design System Neomorphism (`globals.css`), Lenis Scroll, Framer Motion, Parallax, CSS 3D Cards, Beranda & `/tiket` |
-| **Wahyu Hidayat** | Pages, Dashboard & QA Verification | Halaman `/login`, `/register`, `/dashboard`, Halaman Statis (`/tentang-kami`, `/kebijakan-privasi`, `/kontak`, dll), QA & Build Check |
+| **Ivandhika Satria** | UI/UX, Motion & 3D Engineering | Design System Neomorphism (`globals.css`), Lenis Scroll, Framer Motion, Parallax, Ikon 3D Isometrik, Beranda & `/tiket` |
+| **Wahyu Hidayat** | Pages, Dashboard & QA Verification | Halaman `/login`, `/register`, `/dashboard`, Halaman Statis (`/tentang-kami`, `/kebijakan-privasi`, dll), QA & Build Check |
 
 *(Catatan: Pembagian PIC di bawah bersifat fleksibel dan dapat disesuaikan oleh tim sesuai progres harian).*
 
@@ -37,25 +37,25 @@
 ### Task 1: Update Skema Database & Auth Core
 - **PIC:** Aufa Wafi
 - **Reviewer:** Wahyu Hidayat
-- * [ ] Tambah kolom `phone` di `users` dan `userId` (nullable FK) di `transactions` (`src/db/schema.ts`)
-- * [ ] Jalankan `npx drizzle-kit push` & verifikasi kompatibilitas data lama
-- * [ ] Perbarui `src/lib/auth.ts` (helper `getSessionUser()` & payload lengkap)
-- * [ ] Perbarui `src/proxy.ts` untuk proteksi `/dashboard/*`, `/checkout/*`, `/payment/*`, `/e-tiket/*` (wajib login) dan RBAC `CUSTOMER`, `ADMIN`, `GATE`
+- * [x] Tambah kolom `phone` di `users` dan `userId` (nullable FK) di `transactions` (`src/db/schema.ts`)
+- * [x] Migrasi skema DB LibSQL/Turso (`users.phone` & `transactions.user_id`) tanpa merusak data lama
+- * [x] Perbarui `src/lib/auth.ts` (payload `userId`, `name`, `email`, `role`) dan tambah `getCurrentSession()` di `src/actions/authActions.ts`
+- * [x] Perbarui `src/proxy.ts` untuk proteksi `/dashboard/*`, `/checkout/*`, `/payment/*`, `/e-tiket/*` (wajib login) dan RBAC `CUSTOMER`, `ADMIN`, `GATE`
 
 ### Task 2: Auth & User Profile Actions
 - **PIC:** Aufa Wafi
 - **Reviewer:** Ivandhika Satria
-- * [ ] Buat `registerCustomerAction` & perbarui `loginAction` untuk multi-role
-- * [ ] Buat `updateProfileAction` & `changePasswordAction`
-- * [ ] Hubungkan `createTransaction` dengan `userId` user yang sedang login
+- * [x] Buat `registerCustomerAction` & perbarui `/api/auth/login` untuk multi-role (`admin`, `gate`, `customer`)
+- * [x] Buat `updateProfileAction` & `changePasswordAction` (`src/actions/userActions.ts`)
+- * [x] Hubungkan `createTransaction` dengan `userId` user yang sedang login
 
 ### Task 3: Design System Neomorphism, Lenis & Motion Primitives
 - **PIC:** Ivandhika Satria
 - **Reviewer:** Aufa Wafi
-- * [ ] Install `framer-motion` dan `lenis`
-- * [ ] Tambahkan token & utility classes Neomorphism di `src/app/globals.css`
-- * [ ] Buat `LenisProvider.tsx`, `MotionPrimitives.tsx` (`FadeIn`, `StaggerContainer`, `ParallaxLayer`), dan `Interactive3DCard.tsx`
-- * [ ] Pasang `LenisProvider` & `<MotionConfig reducedMotion="user">` di layout
+- * [x] Install `framer-motion` dan `lenis`
+- * [x] Tambahkan token & utility classes Neomorphism putih bersih (`.neu-out`, `.neu-sm`, `.neu-in`, `.neu-btn`, `.neu-btn-primary`) di `src/app/globals.css`
+- * [x] Buat `LenisProvider.tsx`, `MotionPrimitives.tsx` (`FadeIn`, `StaggerContainer`, `ParallaxLayer`, `HighlighterWipe`, `CountingNumber`), `template.tsx`, dan `Theater3DIcons.tsx`
+- * [x] Pasang `LenisProvider` & `<MotionConfig reducedMotion="user">` di `LayoutWrapper.tsx`
 
 ---
 
@@ -66,24 +66,25 @@
 ### Task 4: Halaman Login & Register
 - **PIC:** Wahyu Hidayat
 - **Reviewer:** Aufa Wafi
-- * [ ] Buat `AuthFormShell.tsx` bergaya Neomorphism + aksen 3D ringan
-- * [ ] Buat halaman `/login` dengan validasi, toggle password, dan pesan error jelas
-- * [ ] Buat halaman `/register` dengan validasi lengkap & auto-redirect ke `/dashboard`
+- * [x] Buat `AuthDoubleSlider.tsx` bergaya Double-Slider Neomorphism + background teater + tombol Beranda di dalam kartu
+- * [x] Buat halaman `/login` dengan validasi, toggle password, dan pesan error jelas
+- * [x] Buat halaman `/register` dengan validasi lengkap & auto-redirect ke `/dashboard`
 
 ### Task 5: User Dashboard (`/dashboard`)
 - **PIC:** Wahyu Hidayat
 - **Reviewer:** Aufa Wafi
-- * [ ] Buat halaman `/dashboard` (Server Component + Client Tabs)
-- * [ ] Tampilkan KPI ringkas (Tiket Aktif, Menunggu Pembayaran, Total Pesanan)
-- * [ ] Tampilkan daftar pesanan dengan filter status & tombol cepat ke `/payment/[id]` dan `/e-tiket/[id]`
-- * [ ] Sediakan tab Pengaturan Profil & Ganti Password
+- * [x] Buat halaman `/dashboard` (Server Component + Client Tabs + Mobile App Bottom Nav & Bottom Sheet)
+- * [x] Tampilkan KPI ringkas (Tiket Aktif, Menunggu Proses, Total Pesanan)
+- * [x] Tampilkan daftar pesanan dengan filter status & tombol cepat ke `/payment/[id]` dan `/e-tiket/[id]`
+- * [x] Sediakan tab Pengaturan Profil & Ganti Password
 
-### Task 6: Perbaikan Alur Checkout, Payment & E-Tiket 3D
+### Task 6: Perbaikan Alur Checkout, Payment & E-Tiket
 - **PIC:** Aufa Wafi
 - **Reviewer:** Ivandhika Satria
-- * [ ] Auto-fill form `/checkout/[id]` dari sesi user yang login (tamu diarahkan ke `/login` sebelum checkout)
-- * [ ] Upgrade `ETicketCard.tsx` dengan efek 3D interaktif (`Interactive3DCard`) yang tetap print-friendly
-- * [ ] Tambahkan navigasi balik ke `/dashboard` di halaman `/payment/[id]` dan `/e-tiket/[id]`
+- * [x] Auto-fill form `/checkout/[id]` dari sesi user yang login + popup `LoginRequiredModal` saat tamu klik Pesan Tiket
+- * [x] Upgrade `ETicketCard.tsx` bergaya Neomorphism solid yang tetap print-friendly
+- * [x] Tambahkan navigasi balik ke `/dashboard` di halaman `/e-tiket/[id]`
+- * [x] *(Temuan Audit)* Tambahkan navigasi balik ke `/dashboard` & alihkan redirect setelah upload bukti bayar di `/payment/[id]` ke `/dashboard`
 
 ---
 
@@ -94,27 +95,27 @@
 ### Task 7: Perombakan Navbar, Footer & Beranda (`/`)
 - **PIC:** Ivandhika Satria
 - **Reviewer:** Wahyu Hidayat
-- * [ ] Update `Navbar.tsx` (efek timbul/floating saat di-scroll, status login user, menu Dashboard, link halaman statis)
-- * [ ] Update `Footer.tsx` dengan struktur link lengkap
-- * [ ] Rombak `PageHero.tsx`, `WorkflowSection.tsx`, dan `src/app/page.tsx` dengan Parallax & 3D showcase
+- * [x] Update `Navbar.tsx` (datar menyatu di atas, timbul abu-abu Neomorphic saat scroll, scroll-spy section otomatis, mobile bottom nav satu tangan)
+- * [x] Update `Footer.tsx` (tagline pensil, kontak & ikon langsung di footer)
+- * [x] Rombak `PageHero.tsx`, `WorkflowSection.tsx`, `TeamSection.tsx` (Carousel + foto proporsional), `TestimonialSlider.tsx`, `FaqSection.tsx`, dan `src/app/page.tsx`
 
 ### Task 8: Perombakan Halaman Jadwal Pertunjukan (`/tiket`)
 - **PIC:** Ivandhika Satria
 - **Reviewer:** Aufa Wafi
-- * [ ] Rombak `EventsGrid.tsx` dengan kartu 3D Neomorphic, filter, dan animasi stagger
-- * [ ] Perhalus `EventDetailModal.tsx` dengan transisi Framer Motion
+- * [x] Rombak `EventsGrid.tsx` dengan kartu Neomorphic solid, pencarian, dan fallback poster 404
+- * [x] Perbarui `EventDetailModal.tsx` agar memicu `LoginRequiredModal` jika user belum login
 
 ### Task 9: Kelengkapan Halaman Statis
 - **PIC:** Wahyu Hidayat
 - **Reviewer:** Ivandhika Satria
-- * [ ] Buat halaman baru `/tentang-kami`
-- * [ ] Buat halaman baru `/kebijakan-privasi`
-- * [ ] Buat halaman baru `/kontak`
-- * [ ] Perbarui `/cara-pesan-tiket`, `/pusat-bantuan`, `/syarat-ketentuan`, dan `/tulis-ulasan` ke desain baru
+- * [x] Buat halaman baru `/tentang-kami`
+- * [x] Buat halaman baru `/kebijakan-privasi`
+- * [x] Integrasikan FAQ langsung di `#faq` Landing Page & info kontak langsung di Footer (`/pusat-bantuan` & `/kontak` redirect bersih)
+- * [x] Perbarui `/cara-pesan-tiket`, `/syarat-ketentuan`, dan `/tulis-ulasan` ke desain baru
 
-### Task 10: QA, Uji Performa Entry-Level & Production Build
+### Task 10: QA, Security Audit & Verifikasi Build
 - **PIC:** Wahyu Hidayat & Ivandhika Satria
 - **Reviewer:** Aufa Wafi
-- * [ ] Uji E2E: Register -> Login -> Checkout -> Payment -> Admin Verify -> E-Tiket -> Dashboard
-- * [ ] Uji performa di DevTools CPU 4x slowdown & viewport mobile 360px
-- * [ ] Pastikan `npm run lint` dan `npm run build` lulus tanpa error
+- * [x] Verifikasi `npm run lint` dan `npx tsc --noEmit` lulus tanpa error (serta `npm run build` clean)
+- * [x] *(Temuan Audit)* Terapkan perbaikan keamanan & business logic hasil audit (IDOR kepemilikan order, validasi harga & kuota atomik server-side, otorisasi admin/gate pada Server Actions, filter jadwal pertunjukan lewat, dan penyederhanaan form checkout)
+- * [ ] Uji E2E penuh setelah perbaikan temuan audit diterapkan

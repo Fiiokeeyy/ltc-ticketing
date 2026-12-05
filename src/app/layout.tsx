@@ -52,23 +52,6 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${playfair.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                const theme = localStorage.getItem('ltc-theme') || 'system';
-                const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                if (isDark) {
-                  document.documentElement.classList.add('dark');
-                } else {
-                  document.documentElement.classList.remove('dark');
-                }
-              } catch (e) {}
-            `,
-          }}
-        />
-      </head>
       <body className="flex min-h-screen flex-col bg-white font-sans text-zinc-900 antialiased overflow-x-clip">
         <ThemeProvider>
           <LayoutWrapper>

@@ -87,9 +87,9 @@ export default function PaymentProofUpload({
         // Show success modal
         setShowSuccessModal(true);
 
-        // Redirect after 1 second
+        // Redirect to user dashboard
         setTimeout(() => {
-          router.push("/");
+          router.push("/dashboard");
           router.refresh();
         }, 1000);
       } else {
@@ -244,7 +244,7 @@ export default function PaymentProofUpload({
       <SuccessModal
         isOpen={showSuccessModal}
         title="Bukti Pembayaran Berhasil Diunggah!"
-        message="Terima kasih! Bukti pembayaran Anda sedang diverifikasi oleh tim kami. Anda akan dialihkan ke halaman utama..."
+        message="Terima kasih! Bukti pembayaran Anda sedang diverifikasi oleh tim kami. Anda akan dialihkan ke Dashboard Penonton..."
       />
     </div>
   );

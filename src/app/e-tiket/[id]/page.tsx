@@ -1,8 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/db";
-import { transactions, events } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import ETicketCard from "@/components/ETicketCard"
+import ETicketCard from "@/components/ETicketCard";
+import { getTransactionById } from "@/actions/transactionActions";
 
 interface ETicketPageProps {
   params: Promise<{ id: string }>;
@@ -12,32 +11,23 @@ export default async function ETicketPage({ params }: ETicketPageProps) {
   const resolvedParams = await params;
   const orderId = resolvedParams.id;
 
-  // Fetch transaction with event details
-  const result = await db
-    .select({
-      transaction: transactions,
-      event: events,
-    })
-    .from(transactions)
-    .leftJoin(events, eq(transactions.eventId, events.id))
-    .where(eq(transactions.id, orderId))
-    .limit(1);
+  // Ownership & session verified inside getTransactionById
+  const result = await getTransactionById(orderId);
 
-  // If transaction not found
-  if (result.length === 0) {
+  if (!result.success || !result.data) {
     notFound();
   }
 
-  const { transaction, event } = result[0];
+  const { transaction, event } = result.data;
 
   // Only show e-ticket if payment is verified
   if (transaction.status !== "verified") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4">
-        <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-lg">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-yellow-100">
+      <div className="flex min-h-screen items-center justify-center bg-white px-4">
+        <div className="neu-out w-full max-w-md rounded-3xl bg-white p-8 text-center">
+          <div className="neu-in mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-orange-500">
             <svg
-              className="h-8 w-8 text-yellow-600"
+              className="h-8 w-8"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -50,25 +40,38 @@ export default async function ETicketPage({ params }: ETicketPageProps) {
               />
             </svg>
           </div>
-          <h1 className="mb-2 text-2xl font-bold text-zinc-900">
+          <h1 className="font-display mb-2 text-2xl font-bold text-[#111827]">
             Pembayaran Belum Diverifikasi
           </h1>
-          <p className="text-zinc-600">
+          <p className="text-sm text-zinc-600">
             E-Tiket Anda belum tersedia. Silakan selesaikan pembayaran dan
             tunggu verifikasi dari admin.
           </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link
+              href={`/payment/${transaction.id}`}
+              className="neu-btn-primary rounded-xl px-5 py-2.5 text-xs font-bold"
+            >
+              Lihat Status Pembayaran
+            </Link>
+            <Link
+              href="/dashboard"
+              className="neu-btn rounded-xl px-5 py-2.5 text-xs font-bold"
+            >
+              Dashboard
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
-  // Fallback for event data if not found
-  const displayEventTitle = event?.title || "Republik Mimpi";
+  const displayEventTitle = event?.title || "Pertunjukan LTC Indonesia";
   const displayEventDate = event?.showDate || new Date();
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-zinc-50 via-orange-50/30 to-zinc-50 py-12">
-      <div className="container mx-auto px-4 max-w-3xl">
+    <div className="min-h-screen bg-white py-12">
+      <div className="container mx-auto max-w-3xl px-4">
         <ETicketCard
           orderId={transaction.id}
           customerName={transaction.customerName}

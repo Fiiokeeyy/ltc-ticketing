@@ -3,16 +3,18 @@
 import { v2 as cloudinary } from "cloudinary";
 import { db } from "@/db";
 import { transactions } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { requireSession } from "@/actions/authActions";
 
-// Configure Cloudinary
+const ORDER_EXPIRY_MS = 24 * 60 * 60 * 1000;
+
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-// Validate Cloudinary configuration
 function validateCloudinaryConfig() {
   if (
     !process.env.CLOUDINARY_CLOUD_NAME ||
@@ -25,37 +27,67 @@ function validateCloudinaryConfig() {
   }
 }
 
-/**
- * Upload payment proof to Cloudinary and update transaction
- * @param formData - FormData containing the file
- * @param orderId - Transaction order ID
- * @returns Object with success status and message/URL
- */
 export async function uploadPaymentProof(formData: FormData, orderId: string) {
   try {
-    // Validate configuration
+    const auth = await requireSession();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const { session } = auth;
+
+    // 1. Verify transaction existence, ownership, status, and 24h expiry
+    const [tx] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.id, orderId))
+      .limit(1);
+
+    if (!tx) {
+      return { success: false, error: "Pesanan tidak ditemukan." };
+    }
+
+    const isOwner =
+      tx.userId === session.userId ||
+      tx.customerEmail.toLowerCase() === session.email.toLowerCase();
+
+    if (session.role !== "admin" && !isOwner) {
+      return {
+        success: false,
+        error: "Akses ditolak. Anda tidak berhak mengunggah bukti untuk pesanan ini.",
+      };
+    }
+
+    if (tx.status !== "pending_payment") {
+      return {
+        success: false,
+        error:
+          tx.status === "rejected"
+            ? "Pesanan yang ditolak tidak dapat diunggah ulang karena kuota telah dikembalikan. Silakan buat pesanan baru."
+            : "Status pesanan ini tidak dapat menerima bukti pembayaran.",
+      };
+    }
+
+    const isExpired =
+      Date.now() > new Date(tx.createdAt).getTime() + ORDER_EXPIRY_MS;
+    if (isExpired) {
+      return {
+        success: false,
+        error: "Batas waktu pembayaran 24 jam telah berakhir.",
+      };
+    }
+
     validateCloudinaryConfig();
 
-    // Get file from FormData
     const file = formData.get("file") as File;
-
     if (!file) {
-      return {
-        success: false,
-        error: "No file provided",
-      };
+      return { success: false, error: "No file provided" };
     }
 
-    // Validate file size (5MB)
     const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
-      return {
-        success: false,
-        error: "File size exceeds 5MB limit",
-      };
+      return { success: false, error: "File size exceeds 5MB limit" };
     }
 
-    // Validate file type
     const validTypes = [
       "image/jpeg",
       "image/jpg",
@@ -69,47 +101,47 @@ export async function uploadPaymentProof(formData: FormData, orderId: string) {
       };
     }
 
-    // Convert File to Buffer
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Upload to Cloudinary using upload_stream with Promise
     const uploadResult = await new Promise<{ secure_url: string }>(
       (resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
           {
             folder: "ltc-ticketing/payment-proofs",
-            resource_type: "auto", // Handles both images and PDFs
+            resource_type: "auto",
             public_id: `proof-${orderId}-${Date.now()}`,
             transformation: [
-              { width: 1200, height: 1600, crop: "limit" }, // Limit size
-              { quality: "auto" }, // Auto quality
+              { width: 1200, height: 1600, crop: "limit" },
+              { quality: "auto" },
             ],
           },
           (error, result) => {
-            if (error) {
-              reject(error);
-            } else if (result) {
-              resolve(result);
-            } else {
-              reject(new Error("Upload failed without error"));
-            }
+            if (error) reject(error);
+            else if (result) resolve(result);
+            else reject(new Error("Upload failed without error"));
           },
         );
 
-        // Write buffer to stream
         uploadStream.end(buffer);
       },
     );
 
-    // Update transaction in database
     await db
       .update(transactions)
       .set({
         paymentProofUrl: uploadResult.secure_url,
         status: "pending_verification",
       })
-      .where(eq(transactions.id, orderId));
+      .where(
+        and(
+          eq(transactions.id, orderId),
+          eq(transactions.status, "pending_payment"),
+        ),
+      );
+
+    revalidatePath(`/payment/${orderId}`);
+    revalidatePath("/dashboard");
 
     return {
       success: true,
@@ -118,15 +150,9 @@ export async function uploadPaymentProof(formData: FormData, orderId: string) {
     };
   } catch (error) {
     console.error("Error uploading payment proof:", error);
-
-    // Handle specific error messages
     if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
+      return { success: false, error: error.message };
     }
-
     return {
       success: false,
       error: "Failed to upload payment proof. Please try again.",
@@ -134,41 +160,26 @@ export async function uploadPaymentProof(formData: FormData, orderId: string) {
   }
 }
 
-/**
- * Upload QRIS image to Cloudinary
- * @param formData - FormData containing the file
- * @returns Object with success status and message/URL
- */
 export async function uploadQrisImage(formData: FormData) {
   try {
-    // Validate configuration
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
     validateCloudinaryConfig();
 
-    // Get file from FormData
     const file = formData.get("file") as File;
-
     if (!file) {
-      return {
-        success: false,
-        error: "No file provided",
-      };
+      return { success: false, error: "No file provided" };
     }
 
-    // Validate file size (5MB)
     const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
-      return {
-        success: false,
-        error: "File size exceeds 5MB limit",
-      };
+      return { success: false, error: "File size exceeds 5MB limit" };
     }
 
-    // Validate file type
-    const validTypes = [
-      "image/jpeg",
-      "image/jpg",
-      "image/png",
-    ];
+    const validTypes = ["image/jpeg", "image/jpg", "image/png"];
     if (!validTypes.includes(file.type)) {
       return {
         success: false,
@@ -176,35 +187,28 @@ export async function uploadQrisImage(formData: FormData) {
       };
     }
 
-    // Convert File to Buffer
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Upload to Cloudinary using upload_stream with Promise
     const uploadResult = await new Promise<{ secure_url: string }>(
       (resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
           {
             folder: "ltc-ticketing/qris",
-            resource_type: "image", 
+            resource_type: "image",
             public_id: `qris-${Date.now()}`,
             transformation: [
-              { width: 800, height: 800, crop: "limit" }, // Limit size
-              { quality: "auto" }, // Auto quality
+              { width: 800, height: 800, crop: "limit" },
+              { quality: "auto" },
             ],
           },
           (error, result) => {
-            if (error) {
-              reject(error);
-            } else if (result) {
-              resolve(result);
-            } else {
-              reject(new Error("Upload failed without error"));
-            }
+            if (error) reject(error);
+            else if (result) resolve(result);
+            else reject(new Error("Upload failed without error"));
           },
         );
 
-        // Write buffer to stream
         uploadStream.end(buffer);
       },
     );
@@ -216,15 +220,9 @@ export async function uploadQrisImage(formData: FormData) {
     };
   } catch (error) {
     console.error("Error uploading QRIS image:", error);
-
-    // Handle specific error messages
     if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
+      return { success: false, error: error.message };
     }
-
     return {
       success: false,
       error: "Failed to upload QRIS image. Please try again.",
@@ -232,41 +230,26 @@ export async function uploadQrisImage(formData: FormData) {
   }
 }
 
-/**
- * Upload event poster image to Cloudinary
- * @param formData - FormData containing the file
- * @returns Object with success status and message/URL
- */
 export async function uploadPosterImage(formData: FormData) {
   try {
-    // Validate configuration
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
     validateCloudinaryConfig();
 
-    // Get file from FormData
     const file = formData.get("file") as File;
-
     if (!file) {
-      return {
-        success: false,
-        error: "No file provided",
-      };
+      return { success: false, error: "No file provided" };
     }
 
-    // Validate file size (5MB)
     const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
-      return {
-        success: false,
-        error: "File size exceeds 5MB limit",
-      };
+      return { success: false, error: "File size exceeds 5MB limit" };
     }
 
-    // Validate file type
-    const validTypes = [
-      "image/jpeg",
-      "image/jpg",
-      "image/png",
-    ];
+    const validTypes = ["image/jpeg", "image/jpg", "image/png"];
     if (!validTypes.includes(file.type)) {
       return {
         success: false,
@@ -274,35 +257,28 @@ export async function uploadPosterImage(formData: FormData) {
       };
     }
 
-    // Convert File to Buffer
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Upload to Cloudinary using upload_stream with Promise
     const uploadResult = await new Promise<{ secure_url: string }>(
       (resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
           {
             folder: "ltc-ticketing/posters",
-            resource_type: "image", 
+            resource_type: "image",
             public_id: `poster-${Date.now()}`,
             transformation: [
-              { width: 1200, height: 1600, crop: "limit" }, // Limit size
-              { quality: "auto" }, // Auto quality
+              { width: 1200, height: 1600, crop: "limit" },
+              { quality: "auto" },
             ],
           },
           (error, result) => {
-            if (error) {
-              reject(error);
-            } else if (result) {
-              resolve(result);
-            } else {
-              reject(new Error("Upload failed without error"));
-            }
+            if (error) reject(error);
+            else if (result) resolve(result);
+            else reject(new Error("Upload failed without error"));
           },
         );
 
-        // Write buffer to stream
         uploadStream.end(buffer);
       },
     );
@@ -314,19 +290,12 @@ export async function uploadPosterImage(formData: FormData) {
     };
   } catch (error) {
     console.error("Error uploading Poster image:", error);
-
-    // Handle specific error messages
     if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
+      return { success: false, error: error.message };
     }
-
     return {
       success: false,
       error: "Failed to upload Poster image. Please try again.",
     };
   }
 }
-

@@ -1,6 +1,5 @@
 import nodemailer from "nodemailer";
 
-// Validate email configuration
 function validateEmailConfig() {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
     throw new Error(
@@ -9,7 +8,6 @@ function validateEmailConfig() {
   }
 }
 
-// Create nodemailer transporter
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
@@ -18,23 +16,157 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-interface PaymentEmailData {
+function escapeHtml(value: string | number | null | undefined): string {
+  const str = String(value ?? "");
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getAppUrl(): string {
+  return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(
+    /\/+$/,
+    "",
+  );
+}
+
+export interface PaymentMethodSummary {
+  id: string;
+  name: string;
+  type: string;
+  instruction: string;
+  accountNumber?: string | null;
+  accountName?: string | null;
+}
+
+export interface PaymentEmailData {
   orderId: string;
   customerName: string;
   customerEmail: string;
   eventTitle: string;
+  eventShowDate?: Date | string | null;
   ticketCategory: string;
   ticketQuantity: number;
   totalAmount: number;
-  paymentMethod: "qris" | "mybca" | "blu" | "superbank";
+  paymentMethod: string;
+  paymentDetails?: PaymentMethodSummary | null;
+}
+
+function renderEmailShell({
+  title,
+  badgeText,
+  badgeBg,
+  badgeColor,
+  subtitle,
+  bodyHtml,
+}: {
+  title: string;
+  badgeText: string;
+  badgeBg: string;
+  badgeColor: string;
+  subtitle: string;
+  bodyHtml: string;
+}): string {
+  return `
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>${escapeHtml(title)}</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef0f4; color: #111827;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #eef0f4; padding: 36px 16px;">
+        <tr>
+          <td align="center">
+            <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
+              <tr>
+                <td style="background-color: #111827; padding: 32px 30px; text-align: left; border-bottom: 4px solid #f97316;">
+                  <span style="display: inline-block; background-color: ${badgeBg}; color: ${badgeColor}; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; margin-bottom: 14px;">
+                    ${escapeHtml(badgeText)}
+                  </span>
+                  <h1 style="color: #ffffff; margin: 0 0 8px 0; font-size: 24px; font-weight: 700; line-height: 1.3;">
+                    ${escapeHtml(title)}
+                  </h1>
+                  <p style="color: #d4d4d8; margin: 0; font-size: 14px; line-height: 1.5;">
+                    ${escapeHtml(subtitle)}
+                  </p>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding: 32px 30px;">
+                  ${bodyHtml}
+                </td>
+              </tr>
+              <tr>
+                <td style="background-color: #f8fafc; padding: 20px 30px; text-align: center; border-top: 1px solid #e2e8f0;">
+                  <p style="color: #475569; margin: 0 0 6px 0; font-size: 12px; font-weight: 600;">
+                    LTC Indonesia - Platform E-Ticketing Resmi
+                  </p>
+                  <p style="color: #64748b; margin: 0; font-size: 11px;">
+                    Email ini dikirim otomatis oleh sistem. Mohon tidak membalas langsung ke alamat ini.
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+}
+
+function buildDynamicPaymentInstructionHtml(orderData: PaymentEmailData): string {
+  const details = orderData.paymentDetails;
+  if (!details) {
+    return `
+      <div style="background-color: #fff7ed; border: 1px solid #fed7aa; padding: 16px; margin: 16px 0 24px 0; border-radius: 12px;">
+        <p style="margin: 0 0 6px 0; color: #9a3412; font-size: 14px; font-weight: 700;">
+          Metode: ${escapeHtml(orderData.paymentMethod.toUpperCase())}
+        </p>
+        <p style="margin: 0; color: #7c2d12; font-size: 13px; line-height: 1.5;">
+          Silakan buka halaman pembayaran untuk melihat rincian rekening atau kode QRIS yang aktif.
+        </p>
+      </div>
+    `;
+  }
+
+  const accountInfo =
+    details.type === "bank_transfer" || details.type === "e_wallet"
+      ? `
+        <p style="margin: 10px 0 0 0; color: #111827; font-size: 14px; line-height: 1.6;">
+          ${details.accountNumber ? `<strong>Nomor Rekening / Akun:</strong> ${escapeHtml(details.accountNumber)}<br>` : ""}
+          ${details.accountName ? `<strong>Atas Nama:</strong> ${escapeHtml(details.accountName)}` : ""}
+        </p>
+      `
+      : `
+        <p style="margin: 10px 0 0 0; color: #7c2d12; font-size: 13px; line-height: 1.5;">
+          Klik tombol di bawah untuk memindai kode QRIS resmi pada halaman pembayaran.
+        </p>
+      `;
+
+  return `
+    <div style="background-color: #fff7ed; border: 1px solid #fed7aa; padding: 16px; margin: 16px 0 24px 0; border-radius: 12px;">
+      <p style="margin: 0 0 6px 0; color: #9a3412; font-size: 15px; font-weight: 700;">
+        ${escapeHtml(details.name)}
+      </p>
+      <p style="margin: 0; color: #7c2d12; font-size: 13px; line-height: 1.5;">
+        ${escapeHtml(details.instruction)}
+      </p>
+      ${accountInfo}
+    </div>
+  `;
 }
 
 /**
- * Send payment email to customer after checkout
+ * Send payment instruction email to customer after checkout
  */
 export async function sendPaymentEmail(orderData: PaymentEmailData) {
   try {
-    // Validate configuration
     validateEmailConfig();
 
     const {
@@ -45,59 +177,13 @@ export async function sendPaymentEmail(orderData: PaymentEmailData) {
       ticketCategory,
       ticketQuantity,
       totalAmount,
-      paymentMethod,
     } = orderData;
 
-    // Payment instructions based on method
-    let paymentInstructions = "";
-    if (paymentMethod === "mybca") {
-      paymentInstructions = `
-        <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin: 20px 0; border-radius: 8px;">
-          <h3 style="margin: 0 0 8px 0; color: #92400e; font-size: 16px;">Transfer ke myBCA</h3>
-          <p style="margin: 0; color: #78350f; font-size: 14px;">
-            <strong>Nomor Rekening:</strong> 1234567890<br>
-            <strong>Atas Nama:</strong> LTC Indonesia
-          </p>
-        </div>
-      `;
-    } else if (paymentMethod === "blu") {
-      paymentInstructions = `
-        <div style="background-color: #dbeafe; border-left: 4px solid #3b82f6; padding: 16px; margin: 20px 0; border-radius: 8px;">
-          <h3 style="margin: 0 0 8px 0; color: #1e40af; font-size: 16px;">Transfer ke blu by BCA Digital</h3>
-          <p style="margin: 0; color: #1e3a8a; font-size: 14px;">
-            <strong>Nomor Rekening:</strong> 0987654321<br>
-            <strong>Atas Nama:</strong> LTC Indonesia
-          </p>
-        </div>
-      `;
-    } else if (paymentMethod === "superbank") {
-      paymentInstructions = `
-        <div style="background-color: #f3e8ff; border-left: 4px solid #a855f7; padding: 16px; margin: 20px 0; border-radius: 8px;">
-          <h3 style="margin: 0 0 8px 0; color: #6b21a8; font-size: 16px;">Transfer ke Superbank</h3>
-          <p style="margin: 0; color: #581c87; font-size: 14px;">
-            <strong>Nomor Rekening:</strong> 1122334455<br>
-            <strong>Atas Nama:</strong> LTC Indonesia
-          </p>
-        </div>
-      `;
-    } else if (paymentMethod === "qris") {
-      paymentInstructions = `
-        <div style="background-color: #dcfce7; border-left: 4px solid #22c55e; padding: 16px; margin: 20px 0; border-radius: 8px;">
-          <h3 style="margin: 0 0 8px 0; color: #166534; font-size: 16px;">Pembayaran via QRIS</h3>
-          <p style="margin: 0; color: #14532d; font-size: 14px;">
-            Silakan klik tombol di bawah ini untuk melihat dan melakukan scan Barcode QRIS.
-          </p>
-        </div>
-      `;
-    }
+    const appUrl = getAppUrl();
+    const paymentUrl = `${appUrl}/payment/${encodeURIComponent(orderId)}`;
+    const dashboardUrl = `${appUrl}/dashboard`;
 
-    // Get application URL
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const paymentUrl = `${appUrl}/payment/${orderId}`;
-
-    // Calculate payment deadline (24 hours from now)
-    const now = new Date();
-    const deadline = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const deadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
     const deadlineStr = deadline.toLocaleString("id-ID", {
       weekday: "long",
       year: "numeric",
@@ -108,127 +194,76 @@ export async function sendPaymentEmail(orderData: PaymentEmailData) {
       timeZone: "Asia/Jakarta",
     });
 
-    // HTML Email Template
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html lang="id">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Menunggu Pembayaran - LTC Indonesia</title>
-      </head>
-      <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6;">
-        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f3f4f6; padding: 40px 20px;">
+    const bodyHtml = `
+      <h2 style="color: #111827; margin: 0 0 12px 0; font-size: 19px;">Halo, ${escapeHtml(customerName)}</h2>
+      <p style="color: #52525b; margin: 0 0 20px 0; line-height: 1.6; font-size: 14px;">
+        Pesanan tiket Anda telah kami catat. Selesaikan pembayaran dan unggah bukti transfer sebelum batas waktu 24 jam agar kuota kursi tetap aman.
+      </p>
+
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px;">
+        <p style="color: #64748b; margin: 0 0 4px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">
+          Batas Waktu Pembayaran
+        </p>
+        <p style="color: #ea580c; margin: 0; font-size: 15px; font-weight: 700;">
+          ${escapeHtml(deadlineStr)} WIB
+        </p>
+      </div>
+
+      <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 22px;">
+        <h3 style="color: #111827; margin: 0 0 12px 0; font-size: 15px; font-weight: 700; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+          Ringkasan Pesanan
+        </h3>
+        <table width="100%" cellpadding="6" cellspacing="0">
           <tr>
-            <td align="center">
-              <!-- Main Container -->
-              <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
-                
-                <!-- Header with Timer Box (No Logo) -->
-                <tr>
-                  <td style="background: linear-gradient(135deg, #ea580c 0%, #f97316 100%); padding: 40px 30px; text-align: center;">
-                    <h1 style="color: #ffffff; margin: 0 0 20px 0; font-size: 28px; font-weight: bold;">Menunggu Pembayaran</h1>
-                    
-                    <!-- Timer Box (Similar to Web) -->
-                    <div style="display: inline-block; background-color: #18181b; border-radius: 12px; padding: 16px 24px; margin: 20px 0;">
-                      <p style="color: #a1a1aa; margin: 0 0 4px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Selesaikan pembayaran sebelum:</p>
-                      <p style="color: #ea580c; margin: 0; font-size: 18px; font-weight: bold;">${deadlineStr} WIB</p>
-                    </div>
-                    
-                    <p style="color: #fed7aa; margin: 16px 0 0 0; font-size: 14px;">Terima kasih telah memesan tiket!</p>
-                  </td>
-                </tr>
-
-                <!-- Content -->
-                <tr>
-                  <td style="padding: 40px 30px;">
-                    <!-- Greeting -->
-                    <h2 style="color: #111827; margin: 0 0 16px 0; font-size: 20px;">Halo, ${customerName}!</h2>
-                    <p style="color: #6b7280; margin: 0 0 24px 0; line-height: 1.6; font-size: 15px;">
-                      Pesanan Anda telah berhasil dibuat. Silakan selesaikan pembayaran dalam <strong>24 jam</strong> untuk mengonfirmasi pemesanan tiket Anda.
-                    </p>
-
-                    <!-- Order Summary Box -->
-                    <div style="background-color: #f9fafb; border: 2px solid #e5e7eb; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
-                      <h3 style="color: #111827; margin: 0 0 16px 0; font-size: 16px; font-weight: 600; border-bottom: 2px solid #e5e7eb; padding-bottom: 12px;">
-                        📋 Detail Pesanan
-                      </h3>
-                      
-                      <table width="100%" cellpadding="8" cellspacing="0">
-                        <tr>
-                          <td style="color: #6b7280; font-size: 14px; padding: 8px 0;">ID Pesanan</td>
-                          <td style="color: #111827; font-size: 14px; font-weight: 600; text-align: right; padding: 8px 0;">${orderId}</td>
-                        </tr>
-                        <tr>
-                          <td style="color: #6b7280; font-size: 14px; padding: 8px 0;">Event</td>
-                          <td style="color: #111827; font-size: 14px; font-weight: 600; text-align: right; padding: 8px 0;">${eventTitle}</td>
-                        </tr>
-                        <tr>
-                          <td style="color: #6b7280; font-size: 14px; padding: 8px 0;">Kategori Tiket</td>
-                          <td style="color: #111827; font-size: 14px; font-weight: 600; text-align: right; padding: 8px 0;">${ticketCategory}</td>
-                        </tr>
-                        <tr>
-                          <td style="color: #6b7280; font-size: 14px; padding: 8px 0;">Jumlah</td>
-                          <td style="color: #111827; font-size: 14px; font-weight: 600; text-align: right; padding: 8px 0;">${ticketQuantity} tiket</td>
-                        </tr>
-                        <tr style="border-top: 2px solid #e5e7eb;">
-                          <td style="color: #111827; font-size: 16px; font-weight: bold; padding: 16px 0 0 0;">Total Pembayaran</td>
-                          <td style="color: #ea580c; font-size: 20px; font-weight: bold; text-align: right; padding: 16px 0 0 0;">Rp ${totalAmount.toLocaleString("id-ID")}</td>
-                        </tr>
-                      </table>
-                    </div>
-
-                    <!-- Payment Instructions -->
-                    <h3 style="color: #111827; margin: 0 0 12px 0; font-size: 16px; font-weight: 600;">💳 Instruksi Pembayaran</h3>
-                    ${paymentInstructions}
-
-                    <!-- CTA Button -->
-                    <div style="text-align: center; margin: 32px 0;">
-                      <a href="${paymentUrl}" style="display: inline-block; background-color: #ea580c; color: #ffffff; text-decoration: none; padding: 16px 40px; border-radius: 8px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(234, 88, 12, 0.3);">
-                        Klik di sini untuk Bayar & Upload Bukti
-                      </a>
-                    </div>
-
-                    <!-- Additional Info -->
-                    <div style="background-color: #eff6ff; border-left: 4px solid #3b82f6; padding: 16px; margin: 24px 0; border-radius: 8px;">
-                      <p style="margin: 0; color: #1e40af; font-size: 14px; line-height: 1.6;">
-                        <strong>ℹ️ Catatan Penting:</strong><br>
-                        • Selesaikan pembayaran dalam 24 jam<br>
-                        • Upload bukti pembayaran setelah transfer<br>
-                        • E-tiket akan dikirim setelah pembayaran diverifikasi<br>
-                        • Simpan ID pesanan Anda untuk referensi
-                      </p>
-                    </div>
-
-                    <!-- Footer Note -->
-                    <p style="color: #9ca3af; margin: 24px 0 0 0; font-size: 13px; line-height: 1.6;">
-                      Jika Anda memiliki pertanyaan, silakan hubungi kami melalui email atau WhatsApp yang tertera di website kami.
-                    </p>
-                  </td>
-                </tr>
-
-                <!-- Footer -->
-                <tr>
-                  <td style="background-color: #f9fafb; padding: 24px 30px; text-align: center; border-top: 1px solid #e5e7eb;">
-                    <p style="color: #6b7280; margin: 0 0 8px 0; font-size: 13px;">
-                      © 2026 LTC Indonesia. All rights reserved.
-                    </p>
-                    <p style="color: #9ca3af; margin: 0; font-size: 12px;">
-                      Email ini dikirim otomatis. Mohon tidak membalas email ini.
-                    </p>
-                  </td>
-                </tr>
-
-              </table>
-            </td>
+            <td style="color: #52525b; font-size: 13px;">ID Pesanan</td>
+            <td style="color: #111827; font-size: 13px; font-weight: 700; text-align: right; font-family: monospace;">${escapeHtml(orderId)}</td>
+          </tr>
+          <tr>
+            <td style="color: #52525b; font-size: 13px;">Pertunjukan</td>
+            <td style="color: #111827; font-size: 13px; font-weight: 600; text-align: right;">${escapeHtml(eventTitle)}</td>
+          </tr>
+          <tr>
+            <td style="color: #52525b; font-size: 13px;">Kategori &amp; Jumlah</td>
+            <td style="color: #111827; font-size: 13px; font-weight: 600; text-align: right;">${escapeHtml(ticketCategory)} (${ticketQuantity} tiket)</td>
+          </tr>
+          <tr>
+            <td style="color: #111827; font-size: 15px; font-weight: 700; padding-top: 12px; border-top: 1px solid #e2e8f0;">Total Pembayaran</td>
+            <td style="color: #ea580c; font-size: 18px; font-weight: 800; text-align: right; padding-top: 12px; border-top: 1px solid #e2e8f0;">Rp ${totalAmount.toLocaleString("id-ID")}</td>
           </tr>
         </table>
-      </body>
-      </html>
+      </div>
+
+      <h3 style="color: #111827; margin: 0 0 8px 0; font-size: 15px; font-weight: 700;">Instruksi Pembayaran</h3>
+      ${buildDynamicPaymentInstructionHtml(orderData)}
+
+      <div style="text-align: center; margin: 28px 0;">
+        <a href="${paymentUrl}" style="display: inline-block; background-color: #f97316; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 14px;">
+          Bayar &amp; Unggah Bukti Transfer
+        </a>
+        <div style="margin-top: 12px;">
+          <a href="${dashboardUrl}" style="color: #111827; font-size: 13px; font-weight: 600; text-decoration: underline;">
+            Pantau status pesanan di Dashboard Penonton
+          </a>
+        </div>
+      </div>
+
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 10px;">
+        <p style="margin: 0; color: #3f3f46; font-size: 13px; line-height: 1.6;">
+          <strong>Catatan:</strong> Setelah bukti diunggah, tim LTC Indonesia akan memverifikasi pembayaran Anda. E-Tiket QR otomatis tersedia di Dashboard Penonton setelah diverifikasi.
+        </p>
+      </div>
     `;
 
-    // Email options
-    const mailOptions = {
+    const htmlContent = renderEmailShell({
+      title: "Menunggu Pembayaran",
+      badgeText: "Pesanan Dibuat",
+      badgeBg: "#f97316",
+      badgeColor: "#ffffff",
+      subtitle: `ID Pesanan ${orderId}`,
+      bodyHtml,
+    });
+
+    const info = await transporter.sendMail({
       from: {
         name: "LTC Indonesia",
         address: process.env.EMAIL_USER!,
@@ -236,10 +271,7 @@ export async function sendPaymentEmail(orderData: PaymentEmailData) {
       to: customerEmail,
       subject: `Menunggu Pembayaran - Tiket LTC Indonesia [${orderId}]`,
       html: htmlContent,
-    };
-
-    // Send email
-    const info = await transporter.sendMail(mailOptions);
+    });
 
     return {
       success: true,
@@ -247,17 +279,10 @@ export async function sendPaymentEmail(orderData: PaymentEmailData) {
     };
   } catch (error) {
     console.error("Error sending payment email:", error);
-
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
     return {
       success: false,
-      error: "Failed to send payment email",
+      error:
+        error instanceof Error ? error.message : "Failed to send payment email",
     };
   }
 }
@@ -274,159 +299,128 @@ export async function sendETicketEmail(orderData: PaymentEmailData) {
       customerName,
       customerEmail,
       eventTitle,
+      eventShowDate,
       ticketCategory,
       ticketQuantity,
       totalAmount,
     } = orderData;
 
-    // Fallback untuk event title jika undefined atau kosong
-    const displayEventTitle = eventTitle || "Republik Mimpi";
+    const displayEventTitle = eventTitle || "Pertunjukan LTC Indonesia";
+    const appUrl = getAppUrl();
+    const eTicketUrl = `${appUrl}/e-tiket/${encodeURIComponent(orderId)}`;
+    const dashboardUrl = `${appUrl}/dashboard`;
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const eTicketUrl = `${appUrl}/e-tiket/${orderId}`;
+    const showDateLabel = eventShowDate
+      ? new Date(eventShowDate).toLocaleString("id-ID", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Asia/Jakarta",
+        }) + " WIB"
+      : null;
 
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html lang="id">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Pembayaran Diverifikasi - E-Tiket Anda</title>
-      </head>
-      <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6;">
-        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f3f4f6; padding: 40px 20px;">
+    const qrBlocks = Array.from(
+      { length: ticketQuantity },
+      (_, index) => `
+        <div style="display: inline-block; margin: 8px; text-align: center; vertical-align: top;">
+          <div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px;">
+            <img
+              src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(orderId + "-" + (index + 1))}"
+              alt="QR Code Tiket ${index + 1}"
+              width="160"
+              height="160"
+              style="display: block; border-radius: 6px;"
+            />
+          </div>
+          <p style="color: #111827; font-size: 12px; font-weight: 700; margin: 8px 0 0 0;">Tiket ${index + 1}</p>
+          <p style="color: #64748b; font-size: 11px; font-family: monospace; margin: 2px 0 0 0;">${escapeHtml(orderId)}-${index + 1}</p>
+        </div>
+      `,
+    ).join("");
+
+    const bodyHtml = `
+      <h2 style="color: #111827; margin: 0 0 12px 0; font-size: 19px;">Halo, ${escapeHtml(customerName)}</h2>
+      <p style="color: #52525b; margin: 0 0 22px 0; line-height: 1.6; font-size: 14px;">
+        Pembayaran Anda telah diverifikasi. Berikut E-Tiket resmi Anda untuk pertunjukan <strong>${escapeHtml(displayEventTitle)}</strong>.
+      </p>
+
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+        <h3 style="color: #111827; margin: 0 0 12px 0; font-size: 15px; font-weight: 700; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+          Detail E-Tiket
+        </h3>
+        <table width="100%" cellpadding="6" cellspacing="0">
           <tr>
-            <td align="center">
-              <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
-                
-                <tr>
-                  <td style="background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); padding: 40px 30px; text-align: center;">
-                    <div style="font-size: 48px; margin-bottom: 16px;">✅</div>
-                    <h1 style="color: #ffffff; margin: 0 0 12px 0; font-size: 28px; font-weight: bold;">Pembayaran Diverifikasi!</h1>
-                    <p style="color: #dcfce7; margin: 0; font-size: 16px;">E-Tiket Anda sudah siap</p>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td style="padding: 40px 30px;">
-                    <h2 style="color: #111827; margin: 0 0 16px 0; font-size: 20px;">Halo, ${customerName}! 🎉</h2>
-                    <p style="color: #6b7280; margin: 0 0 24px 0; line-height: 1.6; font-size: 15px;">
-                      Selamat! Pembayaran Anda telah <strong>berhasil diverifikasi</strong>. Berikut adalah E-Tiket digital Anda untuk event <strong>${displayEventTitle}</strong>.
-                    </p>
-
-                    <div style="background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); border: 2px solid #fed7aa; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
-                      <h3 style="color: #9a3412; margin: 0 0 16px 0; font-size: 16px; font-weight: 600; text-align: center;">
-                        🎫 Informasi Tiket Anda
-                      </h3>
-                      
-                      <table width="100%" cellpadding="8" cellspacing="0">
-                        <tr>
-                          <td style="color: #78350f; font-size: 14px; padding: 8px 0;">ID Pesanan</td>
-                          <td style="color: #111827; font-size: 14px; font-weight: 600; text-align: right; padding: 8px 0;">${orderId}</td>
-                        </tr>
-                        <tr>
-                          <td style="color: #78350f; font-size: 14px; padding: 8px 0;">Event</td>
-                          <td style="color: #111827; font-size: 14px; font-weight: 600; text-align: right; padding: 8px 0;">${displayEventTitle}</td>
-                        </tr>
-                        <tr>
-                          <td style="color: #78350f; font-size: 14px; padding: 8px 0;">Kategori</td>
-                          <td style="color: #111827; font-size: 14px; font-weight: 600; text-align: right; padding: 8px 0;">${ticketCategory}</td>
-                        </tr>
-                        <tr>
-                          <td style="color: #78350f; font-size: 14px; padding: 8px 0;">Jumlah Tiket</td>
-                          <td style="color: #111827; font-size: 14px; font-weight: 600; text-align: right; padding: 8px 0;">${ticketQuantity}x tiket</td>
-                        </tr>
-                        <tr>
-                          <td style="color: #78350f; font-size: 14px; padding: 8px 0;">Total Dibayar</td>
-                          <td style="color: #ea580c; font-size: 16px; font-weight: bold; text-align: right; padding: 8px 0;">Rp ${totalAmount.toLocaleString("id-ID")}</td>
-                        </tr>
-                      </table>
-                    </div>
-
-                    <div style="text-align: center; margin: 32px 0;">
-                      <a href="${eTicketUrl}" style="display: inline-block; background-color: #ea580c; color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 8px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(234, 88, 12, 0.3); margin: 8px;">
-                        📱 Lihat E-Tiket Online
-                      </a>
-                    </div>
-
-                    <div style="background-color: #eff6ff; border-left: 4px solid #3b82f6; padding: 16px; margin: 24px 0; border-radius: 8px;">
-                      <p style="margin: 0; color: #1e40af; font-size: 14px; line-height: 1.6;">
-                        <strong>📌 Petunjuk Penting:</strong><br>
-                        • Simpan email ini sebagai bukti pembelian<br>
-                        • Tunjukkan E-Tiket (online atau print) saat masuk venue<br>
-                        • QR Code pada tiket akan di-scan oleh petugas<br>
-                        • Tiket hanya berlaku untuk 1x scan<br>
-                        • Datang 30 menit sebelum acara dimulai
-                      </p>
-                    </div>
-
-                    <div style="text-align: center; margin: 24px 0; padding: 24px; background-color: #f9fafb; border-radius: 12px; border: 2px dashed #d1d5db;">
-                      <p style="color: #374151; font-size: 15px; font-weight: 600; margin: 0 0 4px 0;">🎫 QR Code Tiket Anda</p>
-                      <p style="color: #6b7280; font-size: 13px; margin: 0 0 20px 0;">Tunjukkan QR Code ini kepada petugas saat masuk venue</p>
-                      ${Array.from(
-                        { length: ticketQuantity },
-                        (_, index) => `
-                      <div style="display: inline-block; margin: 8px; text-align: center; vertical-align: top;">
-                        <div style="background-color: #ffffff; border: 2px solid #e5e7eb; border-radius: 12px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.06);">
-                          <img
-                            src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(orderId + "-" + (index + 1))}"
-                            alt="QR Code Tiket ${index + 1}"
-                            width="180"
-                            height="180"
-                            style="display: block; border-radius: 6px;"
-                          />
-                        </div>
-                        <p style="color: #374151; font-size: 13px; font-weight: 600; margin: 8px 0 0 0;">Tiket ${index + 1}</p>
-                        <p style="color: #9ca3af; font-size: 11px; margin: 2px 0 0 0;">${orderId}-${index + 1}</p>
-                      </div>
-                      `,
-                      ).join("")}
-                    </div>
-
-                    <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin: 24px 0; border-radius: 8px;">
-                      <p style="margin: 0; color: #78350f; font-size: 14px; line-height: 1.6;">
-                        <strong>💬 Butuh Bantuan?</strong><br>
-                        Jika ada pertanyaan, hubungi kami melalui WhatsApp atau email yang tertera di website LTC Indonesia.
-                      </p>
-                    </div>
-
-                    <p style="color: #9ca3af; margin: 24px 0 0 0; font-size: 13px; line-height: 1.6; text-align: center;">
-                      Terima kasih telah mempercayai LTC Indonesia.<br>
-                      Sampai jumpa di acara! 🎭
-                    </p>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td style="background-color: #f9fafb; padding: 24px 30px; text-align: center; border-top: 1px solid #e5e7eb;">
-                    <p style="color: #6b7280; margin: 0 0 8px 0; font-size: 13px;">
-                      © 2026 LTC Indonesia. All rights reserved.
-                    </p>
-                    <p style="color: #9ca3af; margin: 0; font-size: 12px;">
-                      Email ini dikirim otomatis. Mohon tidak membalas email ini.
-                    </p>
-                  </td>
-                </tr>
-
-              </table>
-            </td>
+            <td style="color: #52525b; font-size: 13px;">ID Pesanan</td>
+            <td style="color: #111827; font-size: 13px; font-weight: 700; text-align: right; font-family: monospace;">${escapeHtml(orderId)}</td>
+          </tr>
+          <tr>
+            <td style="color: #52525b; font-size: 13px;">Pertunjukan</td>
+            <td style="color: #111827; font-size: 13px; font-weight: 600; text-align: right;">${escapeHtml(displayEventTitle)}</td>
+          </tr>
+          ${
+            showDateLabel
+              ? `<tr>
+                  <td style="color: #52525b; font-size: 13px;">Jadwal Tampil</td>
+                  <td style="color: #111827; font-size: 13px; font-weight: 600; text-align: right;">${escapeHtml(showDateLabel)}</td>
+                </tr>`
+              : ""
+          }
+          <tr>
+            <td style="color: #52525b; font-size: 13px;">Kategori &amp; Jumlah</td>
+            <td style="color: #111827; font-size: 13px; font-weight: 600; text-align: right;">${escapeHtml(ticketCategory)} (${ticketQuantity}x)</td>
+          </tr>
+          <tr>
+            <td style="color: #111827; font-size: 14px; font-weight: 700; padding-top: 10px; border-top: 1px solid #e2e8f0;">Total Dibayar</td>
+            <td style="color: #ea580c; font-size: 16px; font-weight: 800; text-align: right; padding-top: 10px; border-top: 1px solid #e2e8f0;">Rp ${totalAmount.toLocaleString("id-ID")}</td>
           </tr>
         </table>
-      </body>
-      </html>
+      </div>
+
+      <div style="text-align: center; margin: 24px 0;">
+        <a href="${eTicketUrl}" style="display: inline-block; background-color: #f97316; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 14px;">
+          Buka Halaman E-Tiket QR
+        </a>
+        <div style="margin-top: 12px;">
+          <a href="${dashboardUrl}" style="color: #111827; font-size: 13px; font-weight: 600; text-decoration: underline;">
+            Kelola tiket di Dashboard Penonton
+          </a>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin: 24px 0; padding: 20px; background-color: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1;">
+        <p style="color: #111827; font-size: 14px; font-weight: 700; margin: 0 0 4px 0;">QR Code Masuk Teater</p>
+        <p style="color: #52525b; font-size: 12px; margin: 0 0 16px 0;">Setiap QR hanya berlaku untuk 1 kali pemindaian di pintu masuk.</p>
+        ${qrBlocks}
+      </div>
+
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 10px;">
+        <p style="margin: 0; color: #3f3f46; font-size: 13px; line-height: 1.6;">
+          <strong>Petunjuk Kehadiran:</strong> Tunjukkan E-Tiket dari Dashboard Penonton atau email ini kepada petugas gate paling lambat 30 menit sebelum pertunjukan dimulai.
+        </p>
+      </div>
     `;
 
-    const mailOptions = {
+    const htmlContent = renderEmailShell({
+      title: "Pembayaran Terverifikasi",
+      badgeText: "E-Tiket Aktif",
+      badgeBg: "#16a34a",
+      badgeColor: "#ffffff",
+      subtitle: `${displayEventTitle} (${ticketQuantity} Tiket)`,
+      bodyHtml,
+    });
+
+    const info = await transporter.sendMail({
       from: {
         name: "LTC Indonesia",
         address: process.env.EMAIL_USER!,
       },
       to: customerEmail,
-      subject: `✅ Pembayaran Diverifikasi - E-Tiket ${displayEventTitle} [${orderId}]`,
+      subject: `Pembayaran Diverifikasi - E-Tiket ${displayEventTitle} [${orderId}]`,
       html: htmlContent,
-    };
-
-    const info = await transporter.sendMail(mailOptions);
+    });
 
     return {
       success: true,
@@ -434,115 +428,64 @@ export async function sendETicketEmail(orderData: PaymentEmailData) {
     };
   } catch (error) {
     console.error("Error sending e-ticket email:", error);
-
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
     return {
       success: false,
-      error: "Failed to send e-ticket email",
+      error:
+        error instanceof Error ? error.message : "Failed to send e-ticket email",
     };
   }
 }
 
 export async function sendStatusUpdateEmail(
   orderData: PaymentEmailData,
-  status: "cancelled" | "rejected"
+  status: "cancelled" | "rejected",
 ) {
   try {
     validateEmailConfig();
 
-    const {
-      orderId,
-      customerName,
-      customerEmail,
-      eventTitle,
-    } = orderData;
+    const { orderId, customerName, customerEmail, eventTitle } = orderData;
+    const displayEventTitle = eventTitle || "Pertunjukan LTC Indonesia";
+    const appUrl = getAppUrl();
+    const tiketUrl = `${appUrl}/tiket`;
 
-    const displayEventTitle = eventTitle || "Event LTC Indonesia";
-    
-    let subject = "";
-    let emoji = "";
-    let title = "";
-    let message = "";
-    let bgColor = "";
-    let iconColor = "";
+    const isCancelled = status === "cancelled";
+    const title = isCancelled ? "Pesanan Dibatalkan" : "Pembayaran Ditolak";
+    const badgeText = isCancelled ? "Dibatalkan" : "Perlu Pesanan Ulang";
+    const badgeBg = isCancelled ? "#dc2626" : "#d97706";
+    const subject = `${title} - Tiket ${displayEventTitle} [${orderId}]`;
+    const message = isCancelled
+      ? `Pesanan tiket Anda untuk pertunjukan <strong>${escapeHtml(displayEventTitle)}</strong> telah dibatalkan karena batas waktu pembayaran berakhir atau pembatalan manual.`
+      : `Pembayaran Anda untuk pertunjukan <strong>${escapeHtml(displayEventTitle)}</strong> belum dapat kami verifikasi (misalnya bukti transfer tidak terbaca atau nominal tidak sesuai). Kuota kursi telah dikembalikan sehingga Anda perlu membuat pesanan baru bila ingin melanjutkan pembelian.`;
 
-    if (status === "cancelled") {
-      subject = `❌ Pesanan Dibatalkan - Tiket ${displayEventTitle} [${orderId}]`;
-      emoji = "❌";
-      title = "Pesanan Dibatalkan";
-      bgColor = "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)";
-      iconColor = "#fee2e2";
-      message = `Pesanan tiket Anda untuk event <strong>${displayEventTitle}</strong> telah dibatalkan. Ini bisa terjadi karena batas waktu pembayaran telah habis atau pesanan dibatalkan secara manual. Jika Anda masih ingin menonton acara ini, silakan buat pesanan baru.`;
-    } else {
-      subject = `⚠️ Pembayaran Ditolak - Tiket ${displayEventTitle} [${orderId}]`;
-      emoji = "⚠️";
-      title = "Pembayaran Ditolak";
-      bgColor = "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)";
-      iconColor = "#fef3c7";
-      message = `Pembayaran Anda untuk event <strong>${displayEventTitle}</strong> tidak dapat kami verifikasi dan terpaksa kami tolak. Ini bisa terjadi karena bukti transfer yang buram, nominal yang tidak sesuai, atau uang belum masuk ke rekening kami. Pesanan Anda kini telah dibatalkan dan kuota telah dikembalikan. Jika Anda telah mentransfer dana, silakan hubungi Customer Service kami melalui WhatsApp dengan menyertakan ID Pesanan Anda untuk proses refund manual.`;
-    }
+    const bodyHtml = `
+      <h2 style="color: #111827; margin: 0 0 12px 0; font-size: 19px;">Halo, ${escapeHtml(customerName)}</h2>
+      <p style="color: #52525b; margin: 0 0 22px 0; line-height: 1.6; font-size: 14px;">
+        ${message}
+      </p>
 
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html lang="id">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${title}</title>
-      </head>
-      <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6;">
-        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f3f4f6; padding: 40px 20px;">
-          <tr>
-            <td align="center">
-              <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
-                
-                <tr>
-                  <td style="background: ${bgColor}; padding: 40px 30px; text-align: center;">
-                    <div style="font-size: 48px; margin-bottom: 16px;">${emoji}</div>
-                    <h1 style="color: #ffffff; margin: 0 0 12px 0; font-size: 28px; font-weight: bold;">${title}</h1>
-                    <p style="color: ${iconColor}; margin: 0; font-size: 16px;">ID Pesanan: ${orderId}</p>
-                  </td>
-                </tr>
+      <div style="text-align: center; margin: 24px 0;">
+        <a href="${tiketUrl}" style="display: inline-block; background-color: #111827; color: #ffffff; text-decoration: none; padding: 13px 26px; border-radius: 10px; font-weight: 700; font-size: 14px;">
+          Lihat Jadwal Pertunjukan
+        </a>
+      </div>
 
-                <tr>
-                  <td style="padding: 40px 30px;">
-                    <h2 style="color: #111827; margin: 0 0 16px 0; font-size: 20px;">Halo, ${customerName}.</h2>
-                    <p style="color: #6b7280; margin: 0 0 24px 0; line-height: 1.6; font-size: 15px;">
-                      ${message}
-                    </p>
-
-                    <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin: 24px 0; border-radius: 8px;">
-                      <p style="margin: 0; color: #78350f; font-size: 14px; line-height: 1.6;">
-                        <strong>💬 Butuh Bantuan?</strong><br>
-                        Jika ada pertanyaan atau kendala, silakan hubungi kami melalui WhatsApp atau email yang tertera di website LTC Indonesia.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td style="background-color: #f9fafb; padding: 24px 30px; text-align: center; border-top: 1px solid #e5e7eb;">
-                    <p style="color: #6b7280; margin: 0 0 8px 0; font-size: 13px;">
-                      © 2026 LTC Indonesia. All rights reserved.
-                    </p>
-                  </td>
-                </tr>
-
-              </table>
-            </td>
-          </tr>
-        </table>
-      </body>
-      </html>
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 10px;">
+        <p style="margin: 0; color: #3f3f46; font-size: 13px; line-height: 1.6;">
+          <strong>Butuh Bantuan?</strong> Jika dana sudah terlanjur ditransfer, hubungi tim layanan pelanggan LTC Indonesia dengan menyertakan ID Pesanan <span style="font-family: monospace;">${escapeHtml(orderId)}</span>.
+        </p>
+      </div>
     `;
 
-    const mailOptions = {
+    const htmlContent = renderEmailShell({
+      title,
+      badgeText,
+      badgeBg,
+      badgeColor: "#ffffff",
+      subtitle: `ID Pesanan ${orderId}`,
+      bodyHtml,
+    });
+
+    const info = await transporter.sendMail({
       from: {
         name: "LTC Indonesia",
         address: process.env.EMAIL_USER!,
@@ -550,12 +493,77 @@ export async function sendStatusUpdateEmail(
       to: customerEmail,
       subject,
       html: htmlContent,
-    };
+    });
 
-    const info = await transporter.sendMail(mailOptions);
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error("Error sending status email:", error);
     return { success: false, error: "Failed to send status email" };
+  }
+}
+
+export async function sendPasswordResetEmail(input: {
+  email: string;
+  name: string;
+  resetUrl: string;
+  expiresInMinutes: number;
+}) {
+  try {
+    validateEmailConfig();
+
+    const safeResetUrl = escapeHtml(input.resetUrl);
+    const bodyHtml = `
+      <h2 style="color: #111827; margin: 0 0 12px 0; font-size: 19px;">Halo, ${escapeHtml(input.name)}</h2>
+      <p style="color: #52525b; margin: 0 0 20px 0; line-height: 1.6; font-size: 14px;">
+        Kami menerima permintaan untuk mengatur ulang kata sandi akun LTC Indonesia Anda. Klik tombol di bawah ini untuk membuat kata sandi baru.
+      </p>
+
+      <div style="text-align: center; margin: 28px 0;">
+        <a href="${safeResetUrl}" style="display: inline-block; background-color: #f97316; color: #ffffff; text-decoration: none; padding: 14px 30px; border-radius: 10px; font-weight: 700; font-size: 14px;">
+          Atur Ulang Kata Sandi
+        </a>
+      </div>
+
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 10px; margin-bottom: 16px;">
+        <p style="margin: 0; color: #3f3f46; font-size: 13px; line-height: 1.6;">
+          Tautan ini hanya berlaku selama <strong>${input.expiresInMinutes} menit</strong> dan hanya dapat digunakan satu kali. Jika Anda tidak merasa meminta pengaturan ulang kata sandi, abaikan email ini.
+        </p>
+      </div>
+
+      <p style="color: #64748b; margin: 0; font-size: 12px; line-height: 1.5; word-break: break-all;">
+        Jika tombol tidak berfungsi, salin tautan berikut ke browser Anda:<br>
+        ${safeResetUrl}
+      </p>
+    `;
+
+    const htmlContent = renderEmailShell({
+      title: "Atur Ulang Kata Sandi",
+      badgeText: "Keamanan Akun",
+      badgeBg: "#f97316",
+      badgeColor: "#ffffff",
+      subtitle: "Permintaan reset kata sandi akun LTC Indonesia",
+      bodyHtml,
+    });
+
+    const info = await transporter.sendMail({
+      from: {
+        name: "LTC Indonesia",
+        address: process.env.EMAIL_USER!,
+      },
+      to: input.email,
+      subject: "Atur Ulang Kata Sandi Akun LTC Indonesia",
+      html: htmlContent,
+    });
+
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error("Error sending password reset email:", error);
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to send password reset email",
+    };
   }
 }

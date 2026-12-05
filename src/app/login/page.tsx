@@ -1,7 +1,14 @@
 import { Suspense } from "react";
 import AuthDoubleSlider from "@/components/auth/AuthDoubleSlider";
 
-export default function LoginPage() {
+interface LoginPageProps {
+  searchParams: Promise<{ portal?: string }>;
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const { portal } = await searchParams;
+  const initialPortal = portal === "staff" ? "staff" : "customer";
+
   return (
     <Suspense
       fallback={
@@ -10,7 +17,7 @@ export default function LoginPage() {
         </div>
       }
     >
-      <AuthDoubleSlider initialMode="login" />
+      <AuthDoubleSlider initialMode="login" initialPortal={initialPortal} />
     </Suspense>
   );
 }

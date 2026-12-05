@@ -7,6 +7,7 @@ import { verifyPayment, rejectPayment } from "@/actions/adminActions";
 import Image from "next/image";
 import ConfirmModal from "@/components/modal/ConfirmModal";
 import SuccessModal from "@/components/modal/SuccessModal";
+import AlertModal from "@/components/modal/AlertModal";
 
 interface Transaction {
   id: string;
@@ -62,6 +63,7 @@ export default function TransactionRow({
   const [isRejecting, setIsRejecting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+  const [errorModalMsg, setErrorModalMsg] = useState<string | null>(null);
 
   const statusInfo =
     STATUS_BADGE[transaction.status] || STATUS_BADGE.pending_payment;
@@ -91,13 +93,13 @@ export default function TransactionRow({
           router.refresh();
         }, 2000);
       } else {
-        alert(`Error: ${result.message}`);
         setShowConfirmModal(false);
+        setErrorModalMsg(result.message || "Gagal memverifikasi pembayaran.");
       }
     } catch (error) {
       console.error("Error verifying payment:", error);
-      alert("Terjadi kesalahan saat memverifikasi pembayaran");
       setShowConfirmModal(false);
+      setErrorModalMsg("Terjadi kesalahan saat memverifikasi pembayaran.");
     } finally {
       setIsVerifying(false);
     }
@@ -120,13 +122,13 @@ export default function TransactionRow({
           router.refresh();
         }, 2000);
       } else {
-        alert(`Error: ${result.message}`);
         setShowRejectModal(false);
+        setErrorModalMsg(result.message || "Gagal menolak pembayaran.");
       }
     } catch (error) {
       console.error("Error rejecting payment:", error);
-      alert("Terjadi kesalahan saat menolak pembayaran");
       setShowRejectModal(false);
+      setErrorModalMsg("Terjadi kesalahan saat menolak pembayaran.");
     } finally {
       setIsRejecting(false);
     }
@@ -388,6 +390,14 @@ export default function TransactionRow({
         isOpen={showSuccess}
         title="Berhasil!"
         message={successMessage}
+      />
+
+      <AlertModal
+        isOpen={Boolean(errorModalMsg)}
+        onClose={() => setErrorModalMsg(null)}
+        title="Gagal Memproses Transaksi"
+        message={errorModalMsg || ""}
+        variant="error"
       />
     </div>
   );

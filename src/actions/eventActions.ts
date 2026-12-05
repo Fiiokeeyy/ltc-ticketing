@@ -1,10 +1,11 @@
 "use server";
 
 import { db } from "@/db";
-import { events, tickets } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { events, tickets, transactions } from "@/db/schema";
+import { eq, sql } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
 import { revalidatePath } from "next/cache";
+import { requireSession } from "@/actions/authActions";
 
 interface TicketCategory {
   categoryName: string;
@@ -20,10 +21,51 @@ interface AddEventData {
   tickets: TicketCategory[];
 }
 
+function validateEventInput(data: {
+  title: string;
+  showDate: Date;
+  tickets?: TicketCategory[];
+}): string | null {
+  if (!data.title || data.title.trim().length < 2) {
+    return "Judul pertunjukan minimal 2 karakter.";
+  }
+  const parsedDate = new Date(data.showDate);
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Tanggal pertunjukan tidak valid.";
+  }
+  if (data.tickets) {
+    if (data.tickets.length === 0) {
+      return "Minimal harus ada 1 kategori tiket.";
+    }
+    for (const t of data.tickets) {
+      if (!t.categoryName || t.categoryName.trim().length === 0) {
+        return "Nama kategori tiket tidak boleh kosong.";
+      }
+      if (!Number.isFinite(Number(t.price)) || Number(t.price) < 0) {
+        return "Harga tiket tidak boleh negatif.";
+      }
+      if (!Number.isInteger(Number(t.stockQuota)) || Number(t.stockQuota) < 0) {
+        return "Kuota stok tiket harus berupa bilangan bulat minimal 0.";
+      }
+    }
+  }
+  return null;
+}
+
 export async function addEvent(data: AddEventData) {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
     if (!data.tickets || data.tickets.length === 0) {
       return { success: false, error: "Minimal harus ada 1 kategori tiket." };
+    }
+
+    const validationError = validateEventInput(data);
+    if (validationError) {
+      return { success: false, error: validationError };
     }
 
     await db.transaction(async (tx) => {
@@ -51,11 +93,21 @@ export async function addEvent(data: AddEventData) {
       await tx.insert(tickets).values(ticketValues);
     });
 
-    revalidatePath("/admin/events");
+    revalidateEventRoutes();
     return { success: true };
   } catch (error) {
     console.error("Error adding event:", error);
     return { success: false, error: "Gagal menambahkan event dan tiket." };
+  }
+}
+
+function revalidateEventRoutes(eventId?: string) {
+  revalidatePath("/admin/events");
+  revalidatePath("/admin");
+  revalidatePath("/tiket");
+  revalidatePath("/");
+  if (eventId) {
+    revalidatePath(`/checkout/${eventId}`);
   }
 }
 
@@ -69,6 +121,16 @@ interface UpdateEventData {
 
 export async function updateEvent(id: string, data: UpdateEventData) {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
+    const validationError = validateEventInput(data);
+    if (validationError) {
+      return { success: false, error: validationError };
+    }
+
     await db.transaction(async (tx) => {
       // 1. Update event
       await tx
@@ -101,7 +163,7 @@ export async function updateEvent(id: string, data: UpdateEventData) {
       }
     });
 
-    revalidatePath("/admin/events");
+    revalidateEventRoutes(id);
     return { success: true };
   } catch (error) {
     console.error("Error updating event:", error);
@@ -111,9 +173,27 @@ export async function updateEvent(id: string, data: UpdateEventData) {
 
 export async function deleteEvent(id: string) {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
+    const [txCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(transactions)
+      .where(eq(transactions.eventId, id));
+
+    if (Number(txCount?.count ?? 0) > 0) {
+      return {
+        success: false,
+        error:
+          "Pertunjukan tidak dapat dihapus karena sudah memiliki riwayat transaksi.",
+      };
+    }
+
     await db.delete(events).where(eq(events.id, id));
 
-    revalidatePath("/admin/events");
+    revalidateEventRoutes(id);
     return { success: true };
   } catch (error) {
     console.error("Error deleting event:", error);
@@ -130,5 +210,25 @@ export async function deleteEvent(id: string) {
       };
     }
     return { success: false, error: "Terjadi kesalahan saat menghapus event." };
+  }
+}
+
+export async function toggleArchiveEvent(id: string, isArchived: boolean) {
+  try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
+    await db.update(events).set({ isArchived }).where(eq(events.id, id));
+
+    revalidateEventRoutes(id);
+    return { success: true };
+  } catch (error) {
+    console.error("Error archiving event:", error);
+    return {
+      success: false,
+      error: "Gagal memperbarui status arsip pertunjukan.",
+    };
   }
 }

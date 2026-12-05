@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, XCircle } from "lucide-react";
+import { Loader2, XCircle, AlertCircle } from "lucide-react";
 import { cancelTransaction } from "@/actions/transactionActions";
 import BaseModal from "@/components/modal/BaseModal";
 
@@ -14,28 +14,35 @@ export default function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleCancel = async () => {
+    setErrorMsg(null);
     setIsSubmitting(true);
-    
+
     const result = await cancelTransaction(orderId);
-    
+
     setIsSubmitting(false);
-    
+
     if (result.success) {
       setIsModalOpen(false);
-      // Refresh the page to reflect the new cancelled status
       router.refresh();
     } else {
-      alert("Gagal membatalkan pesanan. Silakan coba lagi nanti.");
+      setErrorMsg(
+        result.error || "Gagal membatalkan pesanan. Silakan coba lagi nanti.",
+      );
     }
   };
 
   return (
     <>
       <button
-        onClick={() => setIsModalOpen(true)}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-6 py-4 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100 hover:text-red-700 cursor-pointer"
+        type="button"
+        onClick={() => {
+          setErrorMsg(null);
+          setIsModalOpen(true);
+        }}
+        className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-6 py-3.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100 hover:text-red-700 cursor-pointer"
       >
         <XCircle className="h-5 w-5" />
         Batalkan Pesanan
@@ -47,17 +54,28 @@ export default function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
         title="Batalkan Pesanan?"
         maxWidth="sm"
       >
-        <div className="space-y-6">
-          <p className="text-zinc-600 text-sm">
-            Apakah Anda yakin ingin membatalkan pesanan ini? Tindakan ini tidak dapat dibatalkan dan tiket Anda akan hangus.
+        <div className="space-y-5">
+          <p className="text-sm leading-relaxed text-zinc-600">
+            Apakah Anda yakin ingin membatalkan pesanan ini? Tindakan ini tidak
+            dapat dibatalkan dan kuota tiket akan dilepas kembali.
           </p>
 
-          <div className="flex gap-3 pt-2">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-1">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
               disabled={isSubmitting}
-              className="flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50 cursor-pointer"
+              className="min-h-[44px] flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50 cursor-pointer"
             >
               Tidak, Kembali
             </button>
@@ -65,7 +83,7 @@ export default function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
               type="button"
               onClick={handleCancel}
               disabled={isSubmitting}
-              className="flex-1 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 shadow-sm flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+              className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

@@ -2,9 +2,10 @@
 
 import { db } from "@/db";
 import { transactions, events, tickets } from "@/db/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { sendETicketEmail, sendStatusUpdateEmail } from "@/lib/mailer";
+import { requireSession } from "@/actions/authActions";
 
 interface ActionResult {
   success: boolean;
@@ -12,12 +13,15 @@ interface ActionResult {
 }
 
 /**
- * Verify payment for a transaction
- * Updates transaction status from 'pending_verification' to 'verified'
- * Sends e-ticket email to customer upon successful verification
+ * Verify payment for a transaction (Admin Only)
  */
 export async function verifyPayment(orderId: string): Promise<ActionResult> {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, message: auth.error };
+    }
+
     if (!orderId || orderId.trim().length === 0) {
       return {
         success: false,
@@ -25,7 +29,6 @@ export async function verifyPayment(orderId: string): Promise<ActionResult> {
       };
     }
 
-    // Fetch transaction WITH event title via LEFT JOIN
     const existingTransaction = await db
       .select({
         id: transactions.id,
@@ -39,6 +42,7 @@ export async function verifyPayment(orderId: string): Promise<ActionResult> {
         paymentProofUrl: transactions.paymentProofUrl,
         status: transactions.status,
         eventTitle: events.title,
+        eventShowDate: events.showDate,
       })
       .from(transactions)
       .leftJoin(events, eq(transactions.eventId, events.id))
@@ -54,7 +58,6 @@ export async function verifyPayment(orderId: string): Promise<ActionResult> {
 
     const transaction = existingTransaction[0];
 
-    // Check if already verified
     if (transaction.status === "verified") {
       return {
         success: false,
@@ -62,7 +65,13 @@ export async function verifyPayment(orderId: string): Promise<ActionResult> {
       };
     }
 
-    // Check if payment proof exists
+    if (transaction.status === "cancelled") {
+      return {
+        success: false,
+        message: "Transaksi yang sudah dibatalkan tidak dapat diverifikasi.",
+      };
+    }
+
     if (!transaction.paymentProofUrl) {
       return {
         success: false,
@@ -70,44 +79,30 @@ export async function verifyPayment(orderId: string): Promise<ActionResult> {
       };
     }
 
-    // Update transaction status to verified
     await db
       .update(transactions)
       .set({ status: "verified" })
       .where(eq(transactions.id, orderId));
 
-    // Send E-Ticket Email
-    // Wrap email sending in separate try-catch to ensure verification isn't rolled back
     try {
       await sendETicketEmail({
         orderId: transaction.id,
         customerName: transaction.customerName,
         customerEmail: transaction.customerEmail,
-        // eventTitle sekarang didapat dari JOIN — tidak lagi undefined
-        eventTitle: transaction.eventTitle ?? "LTC Indonesia",
+        eventTitle: transaction.eventTitle ?? "Pertunjukan LTC Indonesia",
+        eventShowDate: transaction.eventShowDate,
         ticketCategory: transaction.ticketCategory,
         ticketQuantity: transaction.ticketQuantity,
         totalAmount: transaction.totalAmount,
-        paymentMethod: transaction.paymentMethod as
-          | "qris"
-          | "mybca"
-          | "blu"
-          | "superbank",
+        paymentMethod: transaction.paymentMethod,
       });
-
-      console.log(
-        `E-Ticket email sent successfully to ${transaction.customerEmail}`,
-      );
     } catch (emailError) {
-      // Log email error but don't fail the verification
       console.error("Failed to send e-ticket email:", emailError);
-      // You could also store this error in a notification table for admin
     }
 
-    // Revalidate admin transactions page to show updated data
     revalidatePath("/admin/transactions");
-    // Also revalidate dashboard to update stats
     revalidatePath("/admin");
+    revalidatePath("/dashboard");
 
     return {
       success: true,
@@ -124,11 +119,15 @@ export async function verifyPayment(orderId: string): Promise<ActionResult> {
 }
 
 /**
- * Reject payment for a transaction
- * Updates transaction status to 'rejected'
+ * Reject payment for a transaction (Admin Only)
  */
 export async function rejectPayment(orderId: string): Promise<ActionResult> {
   try {
+    const auth = await requireSession(["admin"]);
+    if (!auth.ok) {
+      return { success: false, message: auth.error };
+    }
+
     if (!orderId || orderId.trim().length === 0) {
       return {
         success: false,
@@ -136,55 +135,94 @@ export async function rejectPayment(orderId: string): Promise<ActionResult> {
       };
     }
 
-    // Fetch transaction to get details for quota return
-    const tx = await db
-      .select()
+    const txRows = await db
+      .select({
+        transaction: transactions,
+        eventTitle: events.title,
+      })
       .from(transactions)
+      .leftJoin(events, eq(transactions.eventId, events.id))
       .where(eq(transactions.id, orderId))
       .limit(1);
 
-    if (tx.length === 0) {
+    if (txRows.length === 0) {
       return { success: false, message: "Transaksi tidak ditemukan." };
     }
 
-    const transaction = tx[0];
+    const { transaction, eventTitle } = txRows[0];
 
-    // Update transaction status to rejected
-    await db
-      .update(transactions)
-      .set({ status: "rejected" })
-      .where(eq(transactions.id, orderId));
+    if (
+      transaction.status !== "pending_payment" &&
+      transaction.status !== "pending_verification"
+    ) {
+      return {
+        success: false,
+        message: "Transaksi ini sudah berstatus final dan tidak dapat ditolak.",
+      };
+    }
 
-    // Restore quota
-    await db
-      .update(tickets)
-      .set({ stockQuota: sql`${tickets.stockQuota} + ${transaction.ticketQuantity}` })
-      .where(
-        and(
-          eq(tickets.eventId, transaction.eventId),
-          eq(tickets.categoryName, transaction.ticketCategory)
+    // Atomic status transition + quota restore (prevents double-refund)
+    const rejected = await db.transaction(async (tx) => {
+      const updated = await tx
+        .update(transactions)
+        .set({ status: "rejected" })
+        .where(
+          and(
+            eq(transactions.id, orderId),
+            inArray(transactions.status, [
+              "pending_payment",
+              "pending_verification",
+            ]),
+          ),
         )
-      );
+        .returning({ id: transactions.id });
 
-    // Send rejection email (in background, don't await/block)
+      if (updated.length === 0) return false;
+
+      await tx
+        .update(tickets)
+        .set({
+          stockQuota: sql`${tickets.stockQuota} + ${transaction.ticketQuantity}`,
+        })
+        .where(
+          and(
+            eq(tickets.eventId, transaction.eventId),
+            eq(tickets.categoryName, transaction.ticketCategory),
+          ),
+        );
+
+      return true;
+    });
+
+    if (!rejected) {
+      return {
+        success: false,
+        message: "Transaksi sudah diproses sebelumnya.",
+      };
+    }
+
     sendStatusUpdateEmail(
       {
         orderId: transaction.id,
         customerName: transaction.customerName,
         customerEmail: transaction.customerEmail,
-        eventTitle: "Event LTC Indonesia", // Fallback, we'd need to JOIN events to get real title, but mailer handles fallback
+        eventTitle: eventTitle ?? "Event LTC Indonesia",
         ticketCategory: transaction.ticketCategory,
         ticketQuantity: transaction.ticketQuantity,
         totalAmount: transaction.totalAmount,
-        paymentMethod: (transaction.paymentMethod as "qris" | "mybca" | "blu" | "superbank") || "qris",
+        paymentMethod:
+          (transaction.paymentMethod as
+            | "qris"
+            | "mybca"
+            | "blu"
+            | "superbank") || "qris",
       },
-      "rejected"
+      "rejected",
     ).catch(console.error);
 
-    // Revalidate admin transactions page
     revalidatePath("/admin/transactions");
-    // Also revalidate dashboard to update stats
     revalidatePath("/admin");
+    revalidatePath("/dashboard");
 
     return {
       success: true,

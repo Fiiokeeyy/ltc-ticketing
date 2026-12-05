@@ -16,7 +16,9 @@ export default function LayoutWrapper({ children }: LayoutWrapperProps) {
   const hideChrome =
     pathname.startsWith("/admin") ||
     pathname === "/login" ||
-    pathname === "/register";
+    pathname === "/register" ||
+    pathname === "/lupa-password" ||
+    pathname === "/reset-password";
 
   if (hideChrome) {
     return (

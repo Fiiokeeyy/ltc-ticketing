@@ -2,11 +2,14 @@ import { db } from "@/db";
 import { transactions, events } from "@/db/schema";
 import { NextResponse, NextRequest } from "next/server";
 import { getTransactionDateFilter } from "@/lib/dateFilter";
+import { expireStalePendingTransactions } from "@/actions/transactionActions";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
+    await expireStalePendingTransactions();
+
     const { searchParams } = new URL(request.url);
     const monthStr = searchParams.get("month");
     const yearStr = searchParams.get("year");

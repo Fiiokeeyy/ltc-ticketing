@@ -26,6 +26,7 @@ interface EventDetailModalProps {
   onClose: () => void;
   event: Event;
   isLoggedIn?: boolean;
+  isPastEvent?: boolean;
   onRequireLogin?: (eventId: string) => void;
 }
 
@@ -90,6 +91,7 @@ export default function EventDetailModal({
   onClose,
   event,
   isLoggedIn = true,
+  isPastEvent = false,
   onRequireLogin,
 }: EventDetailModalProps) {
   const { isIn, isMounted } = useModalAnimation(isOpen);
@@ -172,6 +174,7 @@ export default function EventDetailModal({
           isMobile
           onClose={onClose}
           isLoggedIn={isLoggedIn}
+          isPastEvent={isPastEvent}
           onRequireLogin={onRequireLogin}
         />
       </div>
@@ -191,6 +194,7 @@ export default function EventDetailModal({
             isMobile={false}
             onClose={onClose}
             isLoggedIn={isLoggedIn}
+            isPastEvent={isPastEvent}
             onRequireLogin={onRequireLogin}
           />
         </div>
@@ -209,6 +213,7 @@ interface ModalContentProps {
   isMobile: boolean;
   onClose: () => void;
   isLoggedIn: boolean;
+  isPastEvent: boolean;
   onRequireLogin?: (eventId: string) => void;
 }
 
@@ -220,6 +225,7 @@ function ModalContent({
   isMobile,
   onClose,
   isLoggedIn,
+  isPastEvent,
   onRequireLogin,
 }: ModalContentProps) {
   const [posterError, setPosterError] = useState(false);
@@ -335,7 +341,11 @@ function ModalContent({
               <p className="text-sm font-medium text-zinc-400">Tiket tidak tersedia</p>
             )}
 
-            {isLoggedIn ? (
+            {isPastEvent ? (
+              <span className="shrink-0 rounded-xl bg-zinc-200 px-5 py-3 text-xs font-bold text-zinc-600">
+                Pertunjukan Selesai
+              </span>
+            ) : isLoggedIn ? (
               <Link
                 href={`/checkout/${event.id}`}
                 onClick={onClose}

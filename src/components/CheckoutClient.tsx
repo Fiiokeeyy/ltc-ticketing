@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import {
   User,
   Mail,
@@ -16,6 +17,7 @@ import {
   QrCode,
   Landmark,
   CreditCard,
+  Ticket as TicketIcon,
 } from "lucide-react";
 import { createTransaction } from "@/actions/transactionActions";
 import { PaymentMethod } from "@/db/schema";
@@ -59,14 +61,20 @@ export default function CheckoutClient({
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
 
+  const firstAvailableCategory =
+    ticketCategories.find((t) => t.stockQuota > 0) ?? ticketCategories[0];
+
+  const [forSomeoneElse, setForSomeoneElse] = useState(false);
+  const [posterError, setPosterError] = useState(false);
+
   // Form state
   const [formData, setFormData] = useState({
     name: initialUser?.name || "",
     email: initialUser?.email || "",
     whatsapp: initialUser?.phone || "",
-    categoryId: ticketCategories[0]?.id || "",
+    categoryId: firstAvailableCategory?.id || "",
     quantity: 1,
-    paymentMethod: "",
+    paymentMethod: paymentMethods[0]?.id || "",
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -74,30 +82,39 @@ export default function CheckoutClient({
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const selectedTicket = ticketCategories.find(
+    (t) => t.id === formData.categoryId,
+  );
+  const maxQty = Math.max(
+    1,
+    Math.min(10, selectedTicket?.stockQuota ?? 1),
+  );
+
   const handleQuantityChange = (delta: number) => {
     setFormData((prev) => ({
       ...prev,
-      quantity: Math.max(1, prev.quantity + delta),
+      quantity: Math.min(maxQty, Math.max(1, prev.quantity + delta)),
     }));
   };
 
   // Form validation
   const isFormValid =
-    formData.name.trim() !== "" &&
+    formData.name.trim().length >= 2 &&
     formData.email.trim() !== "" &&
-    formData.whatsapp.trim() !== "" &&
-    formData.paymentMethod !== "";
+    formData.whatsapp.trim().length >= 9 &&
+    formData.paymentMethod !== "" &&
+    (selectedTicket?.stockQuota ?? 0) >= formData.quantity;
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
 
-    const selectedTicket = ticketCategories.find(
-      (t) => t.id === formData.categoryId,
-    );
-
     if (!selectedTicket) {
       setErrorMessage("Kategori tiket tidak ditemukan");
+      return;
+    }
+    if (selectedTicket.stockQuota < formData.quantity) {
+      setErrorMessage("Kuota tiket untuk kategori ini tidak mencukupi");
       return;
     }
 
@@ -109,10 +126,6 @@ export default function CheckoutClient({
     setErrorMessage(null);
 
     try {
-      const selectedTicket = ticketCategories.find(
-        (t) => t.id === formData.categoryId,
-      );
-
       if (!selectedTicket) {
         setErrorMessage("Kategori tiket tidak ditemukan");
         setIsSubmitting(false);
@@ -120,9 +133,7 @@ export default function CheckoutClient({
         return;
       }
 
-      const total = selectedTicket.price * formData.quantity;
-
-      // Create transaction using Server Action
+      // Create transaction using Server Action (totalAmount is computed on server)
       const result = await createTransaction({
         eventId: event.id,
         customerName: formData.name,
@@ -130,21 +141,20 @@ export default function CheckoutClient({
         customerWhatsapp: formData.whatsapp,
         ticketCategory: selectedTicket.categoryName,
         ticketQuantity: formData.quantity,
-        totalAmount: total,
         paymentMethod: formData.paymentMethod,
       });
 
       if (result.success && result.orderId) {
         setShowConfirmModal(false);
-        // Show success modal
         setShowSuccessModal(true);
 
-        // Redirect after 1 second
         setTimeout(() => {
           router.push(`/payment/${result.orderId}`);
         }, 1000);
       } else {
-        setErrorMessage("Gagal membuat pesanan. Silakan coba lagi.");
+        setErrorMessage(
+          result.error || "Gagal membuat pesanan. Silakan coba lagi.",
+        );
         setIsSubmitting(false);
         setShowConfirmModal(false);
       }
@@ -156,10 +166,6 @@ export default function CheckoutClient({
     }
   };
 
-  // Get selected category
-  const selectedTicket = ticketCategories.find(
-    (t) => t.id === formData.categoryId,
-  );
   const ticketPrice = selectedTicket?.price || 0;
   const subtotal = ticketPrice * formData.quantity;
   const total = subtotal;
@@ -183,104 +189,172 @@ export default function CheckoutClient({
         <div className="lg:col-span-7">
           <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
             {/* Personal Data Card */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm md:p-8">
-              <h2 className="mb-6 text-2xl font-bold text-zinc-900">
-                Data Pemesan
-              </h2>
+            <div className="neu-out rounded-3xl bg-white p-6 md:p-8">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-2xl font-bold text-[#111827]">
+                  Data Pemesan
+                </h2>
+                <Link
+                  href="/dashboard"
+                  className="text-xs font-bold text-orange-600 hover:underline"
+                >
+                  Ubah Profil di Dashboard
+                </Link>
+              </div>
 
               <div className="space-y-5">
-                {/* Name Input */}
-                <div>
-                  <label
-                    htmlFor="name"
-                    className="mb-2 block text-sm font-medium text-zinc-700"
-                  >
-                    Nama Lengkap
-                  </label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type="text"
-                      id="name"
-                      required
-                      value={formData.name}
-                      onChange={(e) =>
-                        setFormData({ ...formData, name: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-zinc-300 bg-white py-3 pl-11 pr-4 text-zinc-900 placeholder-zinc-400 transition-colors focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                      placeholder="Masukkan nama lengkap"
-                    />
+                {/* Account Identity Summary */}
+                <div className="neu-in rounded-2xl p-4 sm:p-5">
+                  <div className="grid gap-3 text-xs sm:grid-cols-3">
+                    <div className="flex items-center gap-2.5">
+                      <User className="h-4 w-4 shrink-0 text-orange-500" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold text-zinc-400 uppercase">
+                          Akun
+                        </p>
+                        <p className="truncate font-bold text-[#111827]">
+                          {initialUser?.name || formData.name}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <Mail className="h-4 w-4 shrink-0 text-orange-500" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold text-zinc-400 uppercase">
+                          Email E-Tiket
+                        </p>
+                        <p className="truncate font-bold text-[#111827]">
+                          {initialUser?.email || formData.email}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <Phone className="h-4 w-4 shrink-0 text-orange-500" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold text-zinc-400 uppercase">
+                          WhatsApp
+                        </p>
+                        <p className="truncate font-bold text-[#111827]">
+                          {initialUser?.phone || "Belum diisi"}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Email Input */}
-                <div>
-                  <label
-                    htmlFor="email"
-                    className="mb-2 block text-sm font-medium text-zinc-700"
-                  >
-                    Alamat Email
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type="email"
-                      id="email"
-                      required
-                      value={formData.email}
-                      onChange={(e) =>
-                        setFormData({ ...formData, email: e.target.value })
+                {/* Optional Toggle for ordering for someone else */}
+                <label className="inline-flex items-center gap-2.5 text-xs font-semibold text-zinc-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={forSomeoneElse}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setForSomeoneElse(checked);
+                      if (!checked && initialUser) {
+                        setFormData((prev) => ({
+                          ...prev,
+                          name: initialUser.name,
+                          whatsapp: initialUser.phone,
+                        }));
                       }
-                      className="w-full rounded-lg border border-zinc-300 bg-white py-3 pl-11 pr-4 text-zinc-900 placeholder-zinc-400 transition-colors focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                      placeholder="email@example.com"
-                    />
-                  </div>
-                </div>
+                    }}
+                    className="h-4 w-4 rounded border-zinc-300 text-orange-500 focus:ring-orange-500"
+                  />
+                  Pesan atas nama pemegang tiket lain
+                </label>
 
-                {/* WhatsApp Input */}
-                <div>
-                  <label
-                    htmlFor="whatsapp"
-                    className="mb-2 block text-sm font-medium text-zinc-700"
-                  >
-                    Nomor WhatsApp
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type="tel"
-                      id="whatsapp"
-                      required
-                      value={formData.whatsapp}
-                      onChange={(e) =>
-                        setFormData({ ...formData, whatsapp: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-zinc-300 bg-white py-3 pl-11 pr-4 text-zinc-900 placeholder-zinc-400 transition-colors focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                      placeholder="+62 812-3456-7890"
-                    />
+                {(forSomeoneElse || !initialUser?.phone) && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="name"
+                        className="mb-1.5 block text-xs font-bold text-zinc-700 uppercase"
+                      >
+                        Nama Pemegang Tiket
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                        <input
+                          type="text"
+                          id="name"
+                          required
+                          value={formData.name}
+                          onChange={(e) =>
+                            setFormData({ ...formData, name: e.target.value })
+                          }
+                          className="neu-in w-full rounded-xl py-3 pl-10 pr-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          placeholder="Masukkan nama lengkap"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="whatsapp"
+                        className="mb-1.5 block text-xs font-bold text-zinc-700 uppercase"
+                      >
+                        Nomor WhatsApp
+                      </label>
+                      <div className="relative">
+                        <Phone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                        <input
+                          type="tel"
+                          id="whatsapp"
+                          required
+                          value={formData.whatsapp}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              whatsapp: e.target.value,
+                            })
+                          }
+                          className="neu-in w-full rounded-xl py-3 pl-10 pr-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          placeholder="081234567890"
+                        />
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Ticket Category Select */}
                 <div>
                   <label
                     htmlFor="category"
-                    className="mb-2 block text-sm font-medium text-zinc-700"
+                    className="mb-2 block text-xs font-bold text-zinc-700 uppercase"
                   >
                     Kategori Tiket
                   </label>
                   <select
                     id="category"
                     value={formData.categoryId}
-                    onChange={(e) =>
-                      setFormData({ ...formData, categoryId: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-zinc-300 bg-white py-3 px-4 text-zinc-900 transition-colors focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                    onChange={(e) => {
+                      const nextCat = ticketCategories.find(
+                        (t) => t.id === e.target.value,
+                      );
+                      const nextMax = Math.max(
+                        1,
+                        Math.min(10, nextCat?.stockQuota ?? 1),
+                      );
+                      setFormData((prev) => ({
+                        ...prev,
+                        categoryId: e.target.value,
+                        quantity: Math.min(prev.quantity, nextMax),
+                      }));
+                    }}
+                    className="neu-in w-full rounded-xl px-4 py-3 text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
                     {ticketCategories.map((ticket) => (
-                      <option key={ticket.id} value={ticket.id}>
+                      <option
+                        key={ticket.id}
+                        value={ticket.id}
+                        disabled={ticket.stockQuota <= 0}
+                      >
                         {ticket.categoryName} - Rp{" "}
-                        {ticket.price.toLocaleString("id-ID")}
+                        {ticket.price.toLocaleString("id-ID")} (
+                        {ticket.stockQuota > 0
+                          ? `Sisa ${ticket.stockQuota}`
+                          : "Habis"}
+                        )
                       </option>
                     ))}
                   </select>
@@ -288,26 +362,28 @@ export default function CheckoutClient({
 
                 {/* Quantity Counter */}
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-zinc-700">
-                    Jumlah Tiket
+                  <label className="mb-2 block text-xs font-bold text-zinc-700 uppercase">
+                    Jumlah Tiket (Maks. {maxQty})
                   </label>
                   <div className="flex items-center gap-4">
                     <button
                       type="button"
                       onClick={() => handleQuantityChange(-1)}
+                      disabled={formData.quantity <= 1}
                       aria-label="Kurangi jumlah tiket"
-                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-50"
+                      className="neu-sm flex h-10 w-10 items-center justify-center rounded-xl text-zinc-700 disabled:opacity-40 cursor-pointer"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="min-w-12 text-center text-2xl font-bold text-zinc-900">
+                    <span className="font-mono min-w-12 text-center text-2xl font-bold text-zinc-900">
                       {formData.quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleQuantityChange(1)}
+                      disabled={formData.quantity >= maxQty}
                       aria-label="Tambah jumlah tiket"
-                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-50"
+                      className="neu-sm flex h-10 w-10 items-center justify-center rounded-xl text-zinc-700 disabled:opacity-40 cursor-pointer"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -393,14 +469,20 @@ export default function CheckoutClient({
 
               {/* Event Info */}
               <div className="mb-6 flex gap-4">
-                {event.posterUrl && (
+                {event.posterUrl && !posterError ? (
                   <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg">
                     <Image
                       src={event.posterUrl}
                       alt={event.title}
                       fill
+                      unoptimized
+                      onError={() => setPosterError(true)}
                       className="object-cover"
                     />
+                  </div>
+                ) : (
+                  <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg bg-[#fff1e6]">
+                    <TicketIcon className="h-8 w-8 text-orange-500" />
                   </div>
                 )}
                 <div className="flex-1">

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition, useMemo, useCallback } from "react";
-import { Plus, Loader2, Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus, Loader2, Pencil, Trash2, AlertCircle } from "lucide-react";
 import { addEvent, updateEvent } from "@/actions/eventActions";
 import BaseModal from "@/components/modal/BaseModal";
 import { uploadPosterImage } from "@/actions/uploadActions";
@@ -52,10 +53,12 @@ export default function AddEventModal({
   initialData,
   triggerType = "add",
 }: Props) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [posterFile, setPosterFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [formData, setFormData] = useState(() => getInitialForm(initialData));
   const [tickets, setTickets] = useState<TicketCategory[]>(
     initialData?.tickets && initialData.tickets.length > 0 
@@ -72,6 +75,7 @@ export default function AddEventModal({
   const handleClose = useCallback(() => setIsOpen(false), []);
 
   const handleOpen = () => {
+    setErrorMsg(null);
     setFormData(getInitialForm(initialData));
     setTickets(
       initialData?.tickets && initialData.tickets.length > 0 
@@ -102,6 +106,7 @@ export default function AddEventModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
 
     let uploadedImageUrl = formData.posterUrl;
 
@@ -116,7 +121,7 @@ export default function AddEventModal({
       if (uploadResult.success && uploadResult.url) {
         uploadedImageUrl = uploadResult.url;
       } else {
-        alert(uploadResult.error ?? "Gagal mengupload poster.");
+        setErrorMsg(uploadResult.error ?? "Gagal mengupload poster.");
         return;
       }
     }
@@ -134,8 +139,9 @@ export default function AddEventModal({
 
       if (result.success) {
         handleClose();
+        router.refresh();
       } else {
-        alert(result.error);
+        setErrorMsg(result.error || "Gagal menyimpan pertunjukan.");
       }
     });
   };
@@ -170,6 +176,15 @@ export default function AddEventModal({
         maxWidth="2xl"
       >
         <form onSubmit={handleSubmit} className="space-y-6">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-700"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
           {/* ── Detail Pertunjukan ── */}
           <div className="space-y-4">
             <h3 className="border-b pb-2 font-semibold text-zinc-800">Detail Pertunjukan</h3>
@@ -261,9 +276,10 @@ export default function AddEventModal({
                               const file = e.target.files?.[0];
                               if (!file) return;
                               if (file.size > 5 * 1024 * 1024) {
-                                alert("File terlalu besar. Maksimal 5MB.");
+                                setErrorMsg("Ukuran file poster maksimal 5MB.");
                                 return;
                               }
+                              setErrorMsg(null);
                               setPosterFile(file);
                             }}
                           />

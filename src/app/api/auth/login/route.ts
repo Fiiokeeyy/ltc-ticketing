@@ -8,24 +8,32 @@ import { signToken, COOKIE_NAME, TOKEN_EXPIRY_HOURS } from "@/lib/auth";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { username, password } = body as {
+    const { username, password, portal } = body as {
       username?: string;
       password?: string;
+      portal?: "customer" | "staff";
     };
 
+    const trimmedUsername = username?.trim() ?? "";
+
     // 1. Validasi input
-    if (!username || !password) {
+    if (!trimmedUsername || !password) {
       return NextResponse.json(
-        { success: false, message: "Username dan password wajib diisi." },
+        { success: false, message: "Email/username dan kata sandi wajib diisi." },
         { status: 400 },
       );
     }
 
-    // 2. Cari user di database berdasarkan email ATAU name
+    // 2. Cari user di database berdasarkan email (case-insensitive) ATAU name
     const [user] = await db
       .select()
       .from(users)
-      .where(or(eq(users.email, username), eq(users.name, username)))
+      .where(
+        or(
+          eq(users.email, trimmedUsername.toLowerCase()),
+          eq(users.name, trimmedUsername),
+        ),
+      )
       .limit(1);
 
     if (!user) {
@@ -57,6 +65,28 @@ export async function POST(request: Request) {
 
     // 5. Normalisasi role ke huruf kecil untuk konsistensi di JWT & middleware
     const role = user.role.toLowerCase();
+
+    // 5b. Validasi RBAC lintas portal (jika pemilih mode digunakan di /login)
+    if (portal === "customer" && (role === "admin" || role === "gate")) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Akun ini terdaftar sebagai Staff. Silakan pilih tab Staff (Admin / Gate) untuk masuk.",
+        },
+        { status: 403 },
+      );
+    }
+    if (portal === "staff" && role === "customer") {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Akses ditolak. Akun Penonton harus masuk melalui tab Penonton.",
+        },
+        { status: 403 },
+      );
+    }
 
     // 6. Buat JWT token dengan email, role, userId, dan name
     const token = await signToken(user.email, role, {

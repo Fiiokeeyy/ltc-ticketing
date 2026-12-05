@@ -13,7 +13,7 @@ import {
   ScanLine,
   Ticket,
 } from "lucide-react";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, gte, inArray, and } from "drizzle-orm";
 import { db } from "@/db";
 import { testimonials, events, tickets } from "@/db/schema";
 import WorkflowSection from "@/components/WorkflowSection";
@@ -43,22 +43,35 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [approvedTestimonials, allEvents, allTickets, session] =
-    await Promise.all([
-      db
-        .select({
-          id: testimonials.id,
-          name: testimonials.name,
-          rating: testimonials.rating,
-          message: testimonials.message,
-        })
-        .from(testimonials)
-        .where(eq(testimonials.status, "approved"))
-        .orderBy(desc(testimonials.createdAt)),
-      db.select({ id: events.id }).from(events),
-      db.select({ stockQuota: tickets.stockQuota }).from(tickets),
-      getCurrentSession(),
-    ]);
+  const now = new Date();
+  const [approvedTestimonials, activeEvents, session] = await Promise.all([
+    db
+      .select({
+        id: testimonials.id,
+        name: testimonials.name,
+        rating: testimonials.rating,
+        message: testimonials.message,
+      })
+      .from(testimonials)
+      .where(eq(testimonials.status, "approved"))
+      .orderBy(desc(testimonials.createdAt)),
+    db
+      .select({ id: events.id })
+      .from(events)
+      .where(and(eq(events.isArchived, false), gte(events.showDate, now))),
+    getCurrentSession(),
+  ]);
+
+  const activeEventIds = activeEvents.map((e) => e.id);
+  const allTickets =
+    activeEventIds.length > 0
+      ? await db
+          .select({ stockQuota: tickets.stockQuota })
+          .from(tickets)
+          .where(inArray(tickets.eventId, activeEventIds))
+      : [];
+
+  const allEvents = activeEvents;
 
   const totalRemainingSeats = allTickets.reduce(
     (sum, t) => sum + t.stockQuota,

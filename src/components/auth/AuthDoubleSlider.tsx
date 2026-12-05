@@ -16,15 +16,18 @@ import {
   Phone,
   AlertCircle,
   ArrowLeft,
+  ShieldCheck,
 } from "lucide-react";
 import { registerCustomerAction } from "@/actions/authActions";
 
 interface AuthDoubleSliderProps {
   initialMode: "login" | "register";
+  initialPortal?: "customer" | "staff";
 }
 
 export default function AuthDoubleSlider({
   initialMode,
+  initialPortal = "customer",
 }: AuthDoubleSliderProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -32,7 +35,12 @@ export default function AuthDoubleSlider({
   const safeFrom =
     from && from.startsWith("/") && !from.startsWith("//") ? from : null;
 
-  const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [mode, setMode] = useState<"login" | "register">(
+    initialPortal === "staff" ? "login" : initialMode,
+  );
+  const [loginPortal, setLoginPortal] = useState<"customer" | "staff">(
+    initialPortal,
+  );
 
   // Login State
   const [loginEmail, setLoginEmail] = useState("");
@@ -52,6 +60,9 @@ export default function AuthDoubleSlider({
   const [regError, setRegError] = useState("");
 
   const switchMode = (nextMode: "login" | "register") => {
+    if (nextMode === "register" && loginPortal === "staff") {
+      setLoginPortal("customer");
+    }
     setMode(nextMode);
     setLoginError("");
     setRegError("");
@@ -59,6 +70,17 @@ export default function AuthDoubleSlider({
       ? `/${nextMode}?from=${encodeURIComponent(safeFrom)}`
       : `/${nextMode}`;
     window.history.replaceState(null, "", targetUrl);
+  };
+
+  const switchPortal = (nextPortal: "customer" | "staff") => {
+    setLoginPortal(nextPortal);
+    setMode("login");
+    setLoginError("");
+    const params = new URLSearchParams();
+    if (nextPortal === "staff") params.set("portal", "staff");
+    if (safeFrom) params.set("from", safeFrom);
+    const qs = params.toString();
+    window.history.replaceState(null, "", qs ? `/login?${qs}` : "/login");
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -73,6 +95,7 @@ export default function AuthDoubleSlider({
         body: JSON.stringify({
           username: loginEmail.trim(),
           password: loginPassword,
+          portal: loginPortal,
         }),
       });
 
@@ -123,13 +146,15 @@ export default function AuthDoubleSlider({
   const loginFormNode = (
     <div className="flex h-full flex-col justify-between bg-white p-7 sm:p-10 lg:p-12">
       <div>
-        <div className="mb-6 flex items-start justify-between gap-4">
+        <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h1 className="font-display text-3xl font-bold text-[#111827]">
-              Masuk Akun
+              {loginPortal === "staff" ? "Portal Staff LTC" : "Masuk Akun"}
             </h1>
             <p className="mt-1.5 text-sm text-zinc-600">
-              Masuk untuk memesan tiket dan mengakses E-Tiket QR Anda.
+              {loginPortal === "staff"
+                ? "Masuk sebagai Admin atau Petugas Gate teater."
+                : "Masuk untuk memesan tiket dan mengakses E-Tiket QR Anda."}
             </p>
           </div>
           <Link
@@ -139,6 +164,42 @@ export default function AuthDoubleSlider({
             <ArrowLeft className="h-3.5 w-3.5" />
             Beranda
           </Link>
+        </div>
+
+        {/* Segmented Portal Switcher: Penonton vs Staff */}
+        <div
+          className="neu-in mb-5 grid grid-cols-2 gap-1.5 rounded-2xl p-1.5"
+          role="tablist"
+          aria-label="Pilih tipe akses login"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={loginPortal === "customer"}
+            onClick={() => switchPortal("customer")}
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+              loginPortal === "customer"
+                ? "bg-[#111827] text-white"
+                : "text-zinc-600 hover:text-zinc-900"
+            }`}
+          >
+            <User className="h-3.5 w-3.5" />
+            Penonton
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={loginPortal === "staff"}
+            onClick={() => switchPortal("staff")}
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+              loginPortal === "staff"
+                ? "bg-orange-500 text-white"
+                : "text-zinc-600 hover:text-zinc-900"
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Staff (Admin / Gate)
+          </button>
         </div>
 
         {from && (
@@ -172,19 +233,31 @@ export default function AuthDoubleSlider({
                 autoComplete="username"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="nama@email.com"
+                placeholder={
+                  loginPortal === "staff"
+                    ? "admin@ltc.id atau username staff"
+                    : "nama@email.com"
+                }
                 className="neu-in w-full rounded-xl py-3 pl-10 pr-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
           </div>
 
           <div>
-            <label
-              htmlFor="ds-login-password"
-              className="mb-1.5 block text-xs font-bold tracking-wide text-zinc-700 uppercase"
-            >
-              Kata Sandi
-            </label>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label
+                htmlFor="ds-login-password"
+                className="block text-xs font-bold tracking-wide text-zinc-700 uppercase"
+              >
+                Kata Sandi
+              </label>
+              <Link
+                href="/lupa-password"
+                className="text-xs font-semibold text-orange-600 hover:text-orange-700 hover:underline"
+              >
+                Lupa kata sandi?
+              </Link>
+            </div>
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
               <input
@@ -474,20 +547,36 @@ export default function AuthDoubleSlider({
                   className="mt-8 max-w-xs space-y-5"
                 >
                   {mode === "login" ? (
-                    <>
-                      <p className="text-sm leading-relaxed text-zinc-300">
-                        Belum memiliki akun penonton? Daftar sekarang untuk
-                        memesan tiket dan menyimpan E-Tiket QR Anda.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => switchMode("register")}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-orange-500 bg-orange-500 px-7 py-3 text-xs font-bold text-white transition-colors hover:bg-orange-600 cursor-pointer"
-                      >
-                        <UserPlus className="h-4 w-4" />
-                        Daftar Akun Baru
-                      </button>
-                    </>
+                    loginPortal === "staff" ? (
+                      <>
+                        <p className="text-sm leading-relaxed text-zinc-300">
+                          Akses internal khusus Administrator dan Petugas Gate teater LTC Indonesia. Akun penonton tidak dapat masuk di mode ini.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => switchPortal("customer")}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-white bg-transparent px-7 py-3 text-xs font-bold text-white transition-colors hover:bg-white hover:text-[#111827] cursor-pointer"
+                        >
+                          <User className="h-4 w-4" />
+                          Kembali ke Portal Penonton
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-sm leading-relaxed text-zinc-300">
+                          Belum memiliki akun penonton? Daftar sekarang untuk
+                          memesan tiket dan menyimpan E-Tiket QR Anda.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => switchMode("register")}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-orange-500 bg-orange-500 px-7 py-3 text-xs font-bold text-white transition-colors hover:bg-orange-600 cursor-pointer"
+                        >
+                          <UserPlus className="h-4 w-4" />
+                          Daftar Akun Baru
+                        </button>
+                      </>
+                    )
                   ) : (
                     <>
                       <p className="text-sm leading-relaxed text-zinc-300">
@@ -538,30 +627,32 @@ export default function AuthDoubleSlider({
             </Link>
           </div>
 
-          <div className="flex gap-2 bg-white px-6 pt-5">
-            <button
-              type="button"
-              onClick={() => switchMode("login")}
-              className={`flex-1 rounded-xl py-2.5 text-xs font-bold transition-colors ${
-                mode === "login"
-                  ? "bg-[#111827] text-white"
-                  : "neu-sm text-zinc-600"
-              }`}
-            >
-              Masuk
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMode("register")}
-              className={`flex-1 rounded-xl py-2.5 text-xs font-bold transition-colors ${
-                mode === "register"
-                  ? "bg-orange-500 text-white"
-                  : "neu-sm text-zinc-600"
-              }`}
-            >
-              Daftar
-            </button>
-          </div>
+          {loginPortal !== "staff" && (
+            <div className="flex gap-2 bg-white px-6 pt-5">
+              <button
+                type="button"
+                onClick={() => switchMode("login")}
+                className={`flex-1 rounded-xl py-2.5 text-xs font-bold transition-colors ${
+                  mode === "login"
+                    ? "bg-[#111827] text-white"
+                    : "neu-sm text-zinc-600"
+                }`}
+              >
+                Masuk
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode("register")}
+                className={`flex-1 rounded-xl py-2.5 text-xs font-bold transition-colors ${
+                  mode === "register"
+                    ? "bg-orange-500 text-white"
+                    : "neu-sm text-zinc-600"
+                }`}
+              >
+                Daftar
+              </button>
+            </div>
+          )}
 
           {mode === "login" ? loginFormNode : registerFormNode}
         </div>

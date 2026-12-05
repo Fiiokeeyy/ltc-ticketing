@@ -13,6 +13,7 @@ import {
 import { uploadQrisImage } from "@/actions/uploadActions";
 import Image from "next/image";
 import ConfirmModal from "@/components/modal/ConfirmModal";
+import AlertModal from "@/components/modal/AlertModal";
 
 interface PaymentMethodClientProps {
   initialPaymentMethods: PaymentMethod[];
@@ -37,10 +38,13 @@ export default function PaymentMethodClient({ initialPaymentMethods }: PaymentMe
   const [isUploading, setIsUploading] = useState(false);
   const [deleteMethodId, setDeleteMethodId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [alertError, setAlertError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({ ...EMPTY_FORM });
 
   const handleOpenModal = (method?: PaymentMethod) => {
+    setFormError(null);
     if (method) {
       setEditingMethod(method);
       setFormData({
@@ -70,6 +74,8 @@ export default function PaymentMethodClient({ initialPaymentMethods }: PaymentMe
     const result = await togglePaymentMethodStatus(id, currentStatus);
     if (result.success) {
       setMethods(methods.map(m => m.id === id ? { ...m, isActive: !currentStatus } : m));
+    } else {
+      setAlertError(result.error || "Gagal mengubah status metode pembayaran.");
     }
   };
 
@@ -83,6 +89,8 @@ export default function PaymentMethodClient({ initialPaymentMethods }: PaymentMe
     const result = await deletePaymentMethod(deleteMethodId);
     if (result.success) {
       setMethods(methods.filter(m => m.id !== deleteMethodId));
+    } else {
+      setAlertError(result.error || "Gagal menghapus metode pembayaran.");
     }
     setIsDeleting(false);
     setDeleteMethodId(null);
@@ -90,6 +98,7 @@ export default function PaymentMethodClient({ initialPaymentMethods }: PaymentMe
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     
     let uploadedImageUrl = formData.qrImageUrl;
 
@@ -102,7 +111,7 @@ export default function PaymentMethodClient({ initialPaymentMethods }: PaymentMe
         if (uploadResult.success && uploadResult.url) {
           uploadedImageUrl = uploadResult.url;
         } else {
-          alert(uploadResult.error || "Gagal mengupload gambar QRIS.");
+          setFormError(uploadResult.error || "Gagal mengupload gambar QRIS.");
           return;
         }
       } finally {
@@ -126,12 +135,16 @@ export default function PaymentMethodClient({ initialPaymentMethods }: PaymentMe
       if (result.success) {
         setMethods(methods.map(m => m.id === editingMethod.id ? { ...m, ...dataToSave } as PaymentMethod : m));
         handleCloseModal();
+      } else {
+        setFormError(result.error || "Gagal memperbarui metode pembayaran.");
       }
     } else {
       const result = await createPaymentMethod(dataToSave);
       if (result.success) {
         setMethods([{ ...dataToSave, createdAt: new Date() } as PaymentMethod, ...methods]);
         handleCloseModal();
+      } else {
+        setFormError(result.error || "Gagal menambahkan metode pembayaran.");
       }
     }
   };
@@ -213,6 +226,14 @@ export default function PaymentMethodClient({ initialPaymentMethods }: PaymentMe
       >
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {formError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700"
+                >
+                  {formError}
+                </div>
+              )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-sm font-medium text-zinc-700">ID (Kode Pendek)</label>
@@ -340,9 +361,10 @@ export default function PaymentMethodClient({ initialPaymentMethods }: PaymentMe
                                   const file = e.target.files?.[0];
                                   if (file) {
                                     if (file.size > 5 * 1024 * 1024) {
-                                      alert("File terlalu besar. Maksimal 5MB.");
+                                      setFormError("Ukuran file QRIS maksimal 5MB.");
                                       return;
                                     }
+                                    setFormError(null);
                                     setQrisFile(file);
                                   }
                                 }}
@@ -400,6 +422,14 @@ export default function PaymentMethodClient({ initialPaymentMethods }: PaymentMe
         isLoading={isDeleting}
         onClose={() => setDeleteMethodId(null)}
         onConfirm={confirmDelete}
+      />
+
+      <AlertModal
+        isOpen={Boolean(alertError)}
+        onClose={() => setAlertError(null)}
+        title="Terjadi Kesalahan"
+        message={alertError || ""}
+        variant="error"
       />
     </div>
   );

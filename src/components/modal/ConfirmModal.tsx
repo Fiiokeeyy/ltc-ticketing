@@ -50,13 +50,19 @@ export default function ConfirmModal({
   isLoading = false,
   variant = "warning",
 }: ConfirmModalProps) {
-  // Prevent body scroll when modal is open
+  // Prevent body scroll and close on Escape when modal is open
   useEffect(() => {
-    document.body.style.overflow = isOpen ? "hidden" : "unset";
+    if (!isOpen) return;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isLoading) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = "unset";
+      window.removeEventListener("keydown", onKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, isLoading, onClose]);
 
   if (!isOpen) return null;
 

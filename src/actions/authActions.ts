@@ -108,12 +108,16 @@ export async function registerCustomerAction(input: RegisterInput) {
     }
 
     const [existing] = await db
-      .select({ id: users.id })
+      .select({
+        id: users.id,
+        password: users.password,
+        role: users.role,
+      })
       .from(users)
       .where(eq(users.email, email))
       .limit(1);
 
-    if (existing) {
+    if (existing && (existing.password || existing.role !== "CUSTOMER")) {
       return {
         success: false,
         error: "Email sudah terdaftar. Silakan masuk dengan akun Anda.",
@@ -121,17 +125,28 @@ export async function registerCustomerAction(input: RegisterInput) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
-    const userId = createId();
+    const userId = existing ? existing.id : createId();
 
-    await db.insert(users).values({
-      id: userId,
-      name,
-      email,
-      phone,
-      role: "CUSTOMER",
-      password: hashedPassword,
-      createdAt: new Date(),
-    });
+    if (existing) {
+      await db
+        .update(users)
+        .set({
+          name,
+          phone,
+          password: hashedPassword,
+        })
+        .where(eq(users.id, userId));
+    } else {
+      await db.insert(users).values({
+        id: userId,
+        name,
+        email,
+        phone,
+        role: "CUSTOMER",
+        password: hashedPassword,
+        createdAt: new Date(),
+      });
+    }
 
     const token = await signToken(email, "customer", { userId, name });
     const cookieStore = await cookies();
@@ -163,4 +178,28 @@ export async function logoutAction() {
     maxAge: 0,
   });
   return { success: true };
+}
+
+export async function requireSession(
+  allowedRoles?: Array<SessionUser["role"]>,
+): Promise<
+  | { ok: true; session: SessionUser }
+  | { ok: false; error: string }
+> {
+  const session = await getCurrentSession();
+  if (!session) {
+    return {
+      ok: false,
+      error: "Unauthorized. Silakan login terlebih dahulu.",
+    };
+  }
+
+  if (allowedRoles && !allowedRoles.includes(session.role)) {
+    return {
+      ok: false,
+      error: "Akses ditolak. Anda tidak memiliki izin untuk aksi ini.",
+    };
+  }
+
+  return { ok: true, session };
 }
