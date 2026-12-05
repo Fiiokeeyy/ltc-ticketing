@@ -54,28 +54,43 @@ export default function BaseModal({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-200">
-      <div 
-        className={`w-full ${maxWidthClasses[maxWidth]} max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-xl animate-in zoom-in-95 duration-200`}
+    <div
+      className="fixed inset-0 z-[1050] flex items-center justify-center bg-[#0b1324]/60 p-4 backdrop-blur-[3px] animate-in fade-in duration-200"
+      data-lenis-prevent
+      data-lenis-prevent-wheel
+      data-lenis-prevent-touch
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full ${maxWidthClasses[maxWidth]} max-h-[90dvh] flex flex-col rounded-3xl border border-white/80 bg-white shadow-2xl animate-in zoom-in-95 duration-200`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-xl font-bold text-zinc-900">{title}</h2>
+        <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
+          <h2 className="font-display text-xl font-bold text-[#111827]">
+            {title}
+          </h2>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="rounded-lg p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 cursor-pointer"
+            className="neu-sm flex h-9 w-9 items-center justify-center rounded-xl text-zinc-600 transition-colors hover:text-[#111827] cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Body (Scrollable if content is too long) */}
-        <div className="overflow-y-auto p-6 flex-1">
+        {/* Body (Scrollable if content exceeds viewport) */}
+        <div
+          data-lenis-prevent
+          data-lenis-prevent-wheel
+          data-lenis-prevent-touch
+          className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6"
+        >
           {children}
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

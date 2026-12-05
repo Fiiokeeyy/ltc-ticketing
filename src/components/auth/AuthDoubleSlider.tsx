@@ -107,7 +107,9 @@ export default function AuthDoubleSlider({
       }
 
       if (data.role === "admin") {
-        router.push(safeFrom || "/admin");
+        const adminTarget =
+          safeFrom && safeFrom.startsWith("/admin") ? safeFrom : "/admin";
+        router.push(adminTarget);
       } else if (data.role === "gate") {
         router.push("/admin/scanner");
       } else {
@@ -202,7 +204,7 @@ export default function AuthDoubleSlider({
           </button>
         </div>
 
-        {from && (
+        {from && loginPortal === "customer" && (
           <div className="neu-in mb-5 flex items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-zinc-800">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
             <span>Silakan masuk terlebih dahulu untuk melanjutkan pemesanan.</span>

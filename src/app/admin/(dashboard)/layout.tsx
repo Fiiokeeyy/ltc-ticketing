@@ -31,7 +31,7 @@ export default function AdminLayout({
 
   return (
     <AdminLayoutContext.Provider value={{ isSidebarOpen, toggleSidebar }}>
-      <div className="flex min-h-screen bg-zinc-50">
+      <div className="flex min-h-screen bg-[#f8fafc]">
         {/* Left Sidebar */}
         <AdminSidebar
           isOpen={isSidebarOpen}

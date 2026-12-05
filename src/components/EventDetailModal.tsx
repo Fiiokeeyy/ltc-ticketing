@@ -139,8 +139,8 @@ export default function EventDetailModal({
     transition: "transform 280ms cubic-bezier(0.34,1.56,0.64,1), opacity 250ms ease",
     transform: isIn ? "scale(1) translateY(0)" : "scale(0.95) translateY(10px)",
     opacity: isIn ? 1 : 0,
-    height: "min(85vh, 650px)",
-    maxHeight: "min(85vh, 650px)",
+    height: "min(86dvh, 660px)",
+    maxHeight: "min(86dvh, 660px)",
   };
 
   return createPortal(
@@ -149,6 +149,9 @@ export default function EventDetailModal({
       aria-modal="true"
       role="dialog"
       aria-label={event.title}
+      data-lenis-prevent
+      data-lenis-prevent-wheel
+      data-lenis-prevent-touch
     >
       {/*Backdrop*/}
       <div
@@ -234,9 +237,10 @@ function ModalContent({
     <>
       {/* Absolute Close button (Shared) */}
       <button
+        type="button"
         onClick={onClose}
         aria-label="Tutup modal"
-        className="absolute right-4 top-4 z-40 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/90 text-zinc-700 shadow-md ring-1 ring-black/5 transition-all hover:scale-110 hover:bg-white hover:text-zinc-950 active:scale-95"
+        className="neu-sm absolute right-4 top-4 z-40 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-zinc-700 hover:text-zinc-950"
       >
         <X className="h-4 w-4" />
       </button>
@@ -281,14 +285,19 @@ function ModalContent({
         {/* RIGHT COLUMN: Content & Footer */}
         <div className="flex flex-1 flex-col min-h-0 min-w-0 bg-white">
           {/* Scrollable info area */}
-          <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7">
+          <div
+            data-lenis-prevent
+            data-lenis-prevent-wheel
+            data-lenis-prevent-touch
+            className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7"
+          >
             {/* Desktop Title */}
-            <div className="hidden sm:block mb-6">
-              <h2 className="text-2xl font-extrabold text-zinc-950 leading-tight lg:text-3xl">{event.title}</h2>
+            <div className="hidden sm:block mb-5 pr-8">
+              <h2 className="font-display text-2xl font-bold text-[#111827] leading-tight lg:text-3xl">{event.title}</h2>
             </div>
 
             {/* Info rows */}
-            <div className="grid grid-cols-1 gap-3">
+            <div className="grid grid-cols-1 gap-2.5">
               <InfoRow icon={<Calendar className="h-4 w-4 text-orange-500" />} label="Tanggal" value={dateStr} />
               <InfoRow icon={<Clock className="h-4 w-4 text-orange-500" />}    label="Waktu"   value={`${timeStr} WIB`} />
               <InfoRow icon={<MapPin className="h-4 w-4 text-orange-500" />}   label="Lokasi"  value="LTC Indonesia" />
@@ -310,15 +319,15 @@ function ModalContent({
                   {event.tickets.map((ticket) => (
                     <div
                       key={ticket.id}
-                      className="flex items-center justify-between rounded-xl border border-zinc-100 bg-zinc-50/80 px-4 py-3.5 transition-colors hover:border-orange-100 hover:bg-orange-50/50"
+                      className="neu-in flex items-center justify-between rounded-2xl px-4 py-3.5"
                     >
                       <div>
-                        <p className="text-sm font-bold text-zinc-900">{ticket.categoryName}</p>
+                        <p className="text-sm font-bold text-[#111827]">{ticket.categoryName}</p>
                         <p className="mt-0.5 text-[11px] font-medium text-zinc-500">
                           {ticket.stockQuota > 0 ? `${ticket.stockQuota} tiket tersedia` : "Habis terjual"}
                         </p>
                       </div>
-                      <p className="text-sm font-extrabold text-orange-500 sm:text-base">
+                      <p className="font-mono text-sm font-extrabold text-orange-600 sm:text-base">
                         Rp {ticket.price.toLocaleString("id-ID")}
                       </p>
                     </div>
@@ -384,13 +393,13 @@ function InfoRow({
   truncate?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-zinc-50 px-3 py-2.5">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-100">
+    <div className="neu-in flex items-center gap-3 rounded-2xl px-3.5 py-2.5">
+      <span className="neu-sm flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{label}</p>
-        <p className={`text-sm font-semibold text-zinc-800 ${truncate ? "truncate" : ""}`}>{value}</p>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{label}</p>
+        <p className={`text-sm font-semibold text-[#111827] ${truncate ? "truncate" : ""}`}>{value}</p>
       </div>
     </div>
   );

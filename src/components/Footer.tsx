@@ -143,11 +143,6 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/tulis-ulasan" className="hover:text-orange-400">
-                  Tulis Ulasan
-                </Link>
-              </li>
-              <li>
                 <Link href="/login" className="hover:text-orange-400">
                   Masuk / Daftar Akun
                 </Link>

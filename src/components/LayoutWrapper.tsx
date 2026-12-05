@@ -36,7 +36,7 @@ export default function LayoutWrapper({ children }: LayoutWrapperProps) {
           <div className="h-[64px]" aria-hidden="true" />
         </div>
         {children}
-        <div className="pb-20 print:hidden lg:pb-0">
+        <div className="print:hidden">
           <Footer />
         </div>
       </LenisProvider>

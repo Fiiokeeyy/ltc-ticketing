@@ -1,5 +1,6 @@
 import { db } from "@/db";
-import { transactions, events } from "@/db/schema";
+import { transactions, events, ticketScans } from "@/db/schema";
+import { inArray } from "drizzle-orm";
 import { NextResponse, NextRequest } from "next/server";
 import { getTransactionDateFilter } from "@/lib/dateFilter";
 import { expireStalePendingTransactions } from "@/actions/transactionActions";
@@ -16,29 +17,42 @@ export async function GET(request: NextRequest) {
 
     const conditions = getTransactionDateFilter(monthStr, yearStr);
 
-    // Fetch filtered transactions
-    const allTransactions = await db.select().from(transactions).where(conditions);
+    const [allTransactions, allEvents] = await Promise.all([
+      db.select().from(transactions).where(conditions),
+      db.select().from(events),
+    ]);
 
-    // Calculate statistics
-    const totalTickets = allTransactions.reduce(
+    const verifiedTxs = allTransactions.filter((t) => t.status === "verified");
+    const verifiedIds = verifiedTxs.map((t) => t.id);
+
+    const verifiedTicketsCount = verifiedTxs.reduce(
       (sum, t) => sum + t.ticketQuantity,
       0,
     );
+
+    const scannedTicketsCount =
+      verifiedIds.length > 0
+        ? (
+            await db
+              .select({ id: ticketScans.id })
+              .from(ticketScans)
+              .where(inArray(ticketScans.transactionId, verifiedIds))
+          ).length
+        : 0;
+
+    const totalTickets = allTransactions
+      .filter((t) => t.status !== "cancelled" && t.status !== "rejected")
+      .reduce((sum, t) => sum + t.ticketQuantity, 0);
 
     const pendingVerification = allTransactions.filter(
       (t) => t.status === "pending_verification",
     ).length;
 
-    const totalRevenue = allTransactions
-      .filter((t) => t.status === "verified")
-      .reduce((sum, t) => sum + t.totalAmount, 0);
+    const totalRevenue = verifiedTxs.reduce((sum, t) => sum + t.totalAmount, 0);
 
-    // Status breakdown for chart
     const statusData = {
-      verified: allTransactions.filter((t) => t.status === "verified").length,
-      pending_verification: allTransactions.filter(
-        (t) => t.status === "pending_verification",
-      ).length,
+      verified: verifiedTxs.length,
+      pending_verification: pendingVerification,
       pending_payment: allTransactions.filter(
         (t) => t.status === "pending_payment",
       ).length,
@@ -46,33 +60,38 @@ export async function GET(request: NextRequest) {
       cancelled: allTransactions.filter((t) => t.status === "cancelled").length,
     };
 
-    // Revenue by event for Bar Chart
-    // Join transactions with events
-    const allEvents = await db.select().from(events);
-    const revenueMap = new Map<string, { eventName: string; revenue: number }>();
-    
-    // Initialize map with all events
-    allEvents.forEach(e => {
-      revenueMap.set(e.id, { eventName: e.title, revenue: 0 });
-    });
+    const revenueMap = new Map<
+      string,
+      { eventName: string; revenue: number; ticketsSold: number }
+    >();
 
-    // Sum revenue for verified transactions
-    allTransactions.forEach(t => {
-      if (t.status === "verified" && revenueMap.has(t.eventId)) {
-        const current = revenueMap.get(t.eventId)!;
+    for (const e of allEvents) {
+      revenueMap.set(e.id, {
+        eventName: e.title,
+        revenue: 0,
+        ticketsSold: 0,
+      });
+    }
+
+    for (const t of verifiedTxs) {
+      const current = revenueMap.get(t.eventId);
+      if (current) {
         current.revenue += t.totalAmount;
+        current.ticketsSold += t.ticketQuantity;
       }
-    });
+    }
 
-    // Convert map to array and sort by revenue (descending)
     const revenueByEvent = Array.from(revenueMap.values())
-      .filter(item => item.revenue > 0)
+      .filter((item) => item.revenue > 0)
       .sort((a, b) => b.revenue - a.revenue);
 
     return NextResponse.json({
       totalTickets,
+      verifiedTicketsCount,
+      scannedTicketsCount,
       pendingVerification,
       totalRevenue,
+      totalTransactions: allTransactions.length,
       statusData,
       revenueByEvent,
     });

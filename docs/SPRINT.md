@@ -9,7 +9,7 @@
 | Nama | Peran | Fokus Utama |
 | :--- | :--- | :--- |
 | **Aufa Wafi** | Lead Architecture & Backend Flow | Skema Drizzle DB, Auth (`bcryptjs` + JWT), `src/proxy.ts` RBAC, Server Actions, Alur Checkout-to-Dashboard & Keamanan |
-| **Ivandhika Satria** | UI/UX, Motion & 3D Engineering | Design System Neomorphism (`globals.css`), Lenis Scroll, Framer Motion, Parallax, Ikon 3D Isometrik, Beranda & `/tiket` |
+ | **Ivandhika Satria** | UI/UX, Motion & 3D Engineering | Design System Neomorphism (`globals.css`), Lenis Scroll, Framer Motion, Parallax, Ikon 3D Isometrik, Beranda & `/tiket` |
 | **Wahyu Hidayat** | Pages, Dashboard & QA Verification | Halaman `/login`, `/register`, `/dashboard`, Halaman Statis (`/tentang-kami`, `/kebijakan-privasi`, dll), QA & Build Check |
 
 *(Catatan: Pembagian PIC di bawah bersifat fleksibel dan dapat disesuaikan oleh tim sesuai progres harian).*
@@ -95,9 +95,9 @@
 ### Task 7: Perombakan Navbar, Footer & Beranda (`/`)
 - **PIC:** Ivandhika Satria
 - **Reviewer:** Wahyu Hidayat
-- * [x] Update `Navbar.tsx` (datar menyatu di atas, timbul abu-abu Neomorphic saat scroll, scroll-spy section otomatis, mobile bottom nav satu tangan)
+- * [x] Update `Navbar.tsx` (datar menyatu di atas, timbul Neomorphic saat scroll, scroll-spy section otomatis, popup tengah mobile untuk tamu/staff & bottom bar viewport-fixed khusus customer login)
 - * [x] Update `Footer.tsx` (tagline pensil, kontak & ikon langsung di footer)
-- * [x] Rombak `PageHero.tsx`, `WorkflowSection.tsx`, `TeamSection.tsx` (Carousel + foto proporsional), `TestimonialSlider.tsx`, `FaqSection.tsx`, dan `src/app/page.tsx`
+- * [x] Rombak `PageHero.tsx`, `WorkflowSection.tsx` (timeline terhubung garis tanpa card), `TeamSection.tsx` (Carousel + foto proporsional), `TestimonialSlider.tsx` (statis terkurasi), `FaqSection.tsx`, dan `src/app/page.tsx`
 
 ### Task 8: Perombakan Halaman Jadwal Pertunjukan (`/tiket`)
 - **PIC:** Ivandhika Satria
@@ -111,7 +111,7 @@
 - * [x] Buat halaman baru `/tentang-kami`
 - * [x] Buat halaman baru `/kebijakan-privasi`
 - * [x] Integrasikan FAQ langsung di `#faq` Landing Page & info kontak langsung di Footer (`/pusat-bantuan` & `/kontak` redirect bersih)
-- * [x] Perbarui `/cara-pesan-tiket`, `/syarat-ketentuan`, dan `/tulis-ulasan` ke desain baru
+- * [x] Perbarui `/cara-pesan-tiket` dan `/syarat-ketentuan` ke desain Neomorphism baru (serta redirect bersih `/tulis-ulasan` & `/admin/testimonials`)
 
 ### Task 10: QA, Security Audit & Verifikasi Build
 - **PIC:** Wahyu Hidayat & Ivandhika Satria

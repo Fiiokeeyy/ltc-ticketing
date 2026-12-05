@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { desc, eq, or } from "drizzle-orm";
+import { desc, eq, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
-import { transactions, events } from "@/db/schema";
+import { transactions, events, ticketScans } from "@/db/schema";
 import { getCurrentSession } from "@/actions/authActions";
 import { expireStalePendingTransactions } from "@/actions/transactionActions";
 import UserDashboardClient from "@/components/dashboard/UserDashboardClient";
@@ -13,6 +13,13 @@ export default async function DashboardPage() {
   const session = await getCurrentSession();
   if (!session) {
     redirect("/login?from=/dashboard");
+  }
+
+  if (session.role === "admin") {
+    redirect("/admin");
+  }
+  if (session.role === "gate") {
+    redirect("/admin/scanner");
   }
 
   await expireStalePendingTransactions();
@@ -40,20 +47,55 @@ export default async function DashboardPage() {
     )
     .orderBy(desc(transactions.createdAt));
 
-  const orders: DashboardOrderItem[] = rows.map((row) => ({
-    id: row.id,
-    eventId: row.eventId,
-    eventTitle: row.eventTitle ?? "Pertunjukan Teater LTC",
-    eventShowDate: row.eventShowDate
-      ? row.eventShowDate.toISOString()
-      : row.createdAt.toISOString(),
-    ticketCategory: row.ticketCategory,
-    ticketQuantity: row.ticketQuantity,
-    totalAmount: row.totalAmount,
-    paymentMethod: row.paymentMethod,
-    status: row.status,
-    createdAt: row.createdAt.toISOString(),
-  }));
+  const verifiedIds = rows
+    .filter((r) => r.status === "verified")
+    .map((r) => r.id);
+
+  const scanMap = new Map<string, { count: number; lastScannedAt: Date }>();
+  if (verifiedIds.length > 0) {
+    const scans = await db
+      .select({
+        transactionId: ticketScans.transactionId,
+        scannedAt: ticketScans.scannedAt,
+      })
+      .from(ticketScans)
+      .where(inArray(ticketScans.transactionId, verifiedIds));
+
+    for (const s of scans) {
+      const existing = scanMap.get(s.transactionId);
+      if (!existing) {
+        scanMap.set(s.transactionId, { count: 1, lastScannedAt: s.scannedAt });
+      } else {
+        scanMap.set(s.transactionId, {
+          count: existing.count + 1,
+          lastScannedAt:
+            s.scannedAt > existing.lastScannedAt
+              ? s.scannedAt
+              : existing.lastScannedAt,
+        });
+      }
+    }
+  }
+
+  const orders: DashboardOrderItem[] = rows.map((row) => {
+    const scanInfo = scanMap.get(row.id);
+    return {
+      id: row.id,
+      eventId: row.eventId,
+      eventTitle: row.eventTitle ?? "Pertunjukan Teater LTC",
+      eventShowDate: row.eventShowDate
+        ? row.eventShowDate.toISOString()
+        : row.createdAt.toISOString(),
+      ticketCategory: row.ticketCategory,
+      ticketQuantity: row.ticketQuantity,
+      totalAmount: row.totalAmount,
+      paymentMethod: row.paymentMethod,
+      status: row.status,
+      createdAt: row.createdAt.toISOString(),
+      scannedCount: scanInfo?.count ?? 0,
+      lastScannedAt: scanInfo?.lastScannedAt.toISOString() ?? null,
+    };
+  });
 
   return (
     <UserDashboardClient

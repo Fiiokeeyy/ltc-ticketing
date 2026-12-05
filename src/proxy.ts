@@ -1,8 +1,8 @@
 /**
  * src/proxy.ts — Implementasi Next.js 16 Proxy
  *
- * Memproteksi route /admin/*, /api/admin/*, /dashboard/*, /checkout/*, /payment/*, /e-tiket/*
- * serta menerapkan RBAC untuk role 'admin', 'gate', dan 'customer'.
+ * Memproteksi route /admin/*, /api/admin/*, /dashboard/*, /checkout/*, /payment/*, /e-tiket/*, dan /tiket/*
+ * serta menerapkan RBAC tegas untuk role 'admin', 'gate', dan 'customer'.
  */
 
 import { NextResponse } from "next/server";
@@ -11,6 +11,7 @@ import { verifyToken, COOKIE_NAME } from "@/lib/auth";
 
 const ADMIN_PATHS = ["/admin", "/api/admin"];
 const USER_PROTECTED_PATHS = ["/dashboard", "/checkout", "/payment", "/e-tiket"];
+const STAFF_RESTRICTED_CATALOG = ["/tiket"];
 const AUTH_PAGES = ["/login", "/register"];
 const PUBLIC_ADMIN_PATHS = ["/admin/login", "/api/auth"];
 
@@ -43,6 +44,17 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Cegah staff (admin/gate) masuk ke katalog pemesanan penonton (/tiket)
+  if (STAFF_RESTRICTED_CATALOG.some((path) => pathname.startsWith(path))) {
+    if (payload?.role === "admin") {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+    if (payload?.role === "gate") {
+      return NextResponse.redirect(new URL("/admin/scanner", request.url));
+    }
+    return NextResponse.next();
+  }
+
   const isAdminPath = ADMIN_PATHS.some((path) => pathname.startsWith(path));
   const isUserProtectedPath = USER_PROTECTED_PATHS.some((path) =>
     pathname.startsWith(path),
@@ -57,6 +69,16 @@ export default async function proxy(request: NextRequest) {
   }
 
   const role = payload.role;
+
+  // Redirect staff jika mengakses halaman khusus customer
+  if (isUserProtectedPath) {
+    if (role === "admin") {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+    if (role === "gate") {
+      return NextResponse.redirect(new URL("/admin/scanner", request.url));
+    }
+  }
 
   // RBAC untuk route /admin/* dan /api/admin/*
   if (isAdminPath) {
@@ -116,6 +138,7 @@ export const config = {
     "/checkout/:path*",
     "/payment/:path*",
     "/e-tiket/:path*",
+    "/tiket/:path*",
     "/login",
     "/register",
   ],

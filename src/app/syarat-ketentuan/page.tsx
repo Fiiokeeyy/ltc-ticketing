@@ -1,302 +1,197 @@
-import { Metadata } from "next";
-import { FileText, AlertCircle } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  FileText,
+  CreditCard,
+  QrCode,
+  AlertCircle,
+  ShieldCheck,
+  Mail,
+  Phone,
+  MapPin,
+  ArrowRight,
+} from "lucide-react";
 import PageHero from "@/components/PageHero";
+import { FadeIn } from "@/components/motion/MotionPrimitives";
 
 export const metadata: Metadata = {
   title: "Syarat & Ketentuan - LTC Indonesia",
-  description: "Syarat dan ketentuan pemesanan tiket LTC Indonesia",
+  description:
+    "Syarat dan ketentuan resmi pemesanan tiket pertunjukan teater LTC Indonesia.",
 };
 
 export default function SyaratKetentuanPage() {
+  const sections = [
+    {
+      num: "01",
+      icon: FileText,
+      title: "Ketentuan Umum Akun & Pemesanan",
+      items: [
+        "Platform ini melayani pemesanan tiket resmi pertunjukan teater yang diselenggarakan oleh LTC Indonesia.",
+        "Penonton wajib masuk menggunakan akun terdaftar untuk melakukan pemesanan, mengunggah bukti pembayaran, dan mengakses E-Tiket QR di Dashboard Penonton.",
+        "Data identitas pemegang tiket (nama lengkap dan nomor WhatsApp aktif) wajib diisi dengan benar. Pembeli bertanggung jawab atas kerahasiaan kata sandi akun masing-masing.",
+        "LTC Indonesia berhak membatalkan pesanan yang terindikasi melakukan penyalahgunaan kuota atau pelanggaran ketentuan.",
+      ],
+    },
+    {
+      num: "02",
+      icon: CreditCard,
+      title: "Pembayaran & Batas Waktu 24 Jam",
+      items: [
+        "Total pembayaran dihitung otomatis berdasarkan kategori kursi dan jumlah tiket (maksimal 10 tiket per transaksi).",
+        "Pembayaran wajib diselesaikan dan bukti pembayaran wajib diunggah maksimal 24 jam setelah pesanan dibuat melalui kanal yang aktif di halaman pembayaran (QRIS, Transfer Bank, atau E-Wallet).",
+        "Pesanan berstatus menunggu pembayaran yang melewati batas waktu 24 jam akan dibatalkan otomatis oleh sistem dan kuota kursi dikembalikan.",
+        "Jika pembayaran ditolak oleh admin karena bukti tidak valid atau nominal tidak sesuai, kuota kursi dikembalikan sehingga penonton perlu membuat pesanan baru.",
+      ],
+    },
+    {
+      num: "03",
+      icon: QrCode,
+      title: "Verifikasi & Penggunaan E-Tiket QR",
+      items: [
+        "Setelah bukti transfer diunggah, tim LTC Indonesia melakukan verifikasi dan menerbitkan E-Tiket QR langsung ke Dashboard Penonton dan email akun terdaftar.",
+        "Setiap QR Code pada E-Tiket bersifat unik dan hanya berlaku untuk 1 kali pemindaian (anti-replay) oleh petugas gate pada hari pementasan.",
+        "Dilarang menggandakan, menyebarkan, atau memperjualbelikan QR Code E-Tiket kepada pihak lain.",
+        "Penonton diharapkan hadir minimal 30 menit sebelum jadwal pertunjukan dimulai dan mematuhi tata tertib gedung teater.",
+      ],
+    },
+    {
+      num: "04",
+      icon: ShieldCheck,
+      title: "Pembatalan, Pengembalian Dana & Keadaan Kahar",
+      items: [
+        "Pembatalan mandiri hanya dapat dilakukan saat pesanan masih berstatus menunggu pembayaran (sebelum bukti diunggah).",
+        "Pembelian yang telah terverifikasi bersifat final (non-refundable), kecuali apabila pertunjukan dibatalkan resmi oleh pihak LTC Indonesia.",
+        "Dalam hal pembatalan pertunjukan oleh penyelenggara atau keadaan kahar (force majeure), informasi pengembalian dana atau penjadwalan ulang diumumkan melalui kanal resmi.",
+      ],
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-white">
       <PageHero
-        badge={
+        pencilNote="Ketentuan Layanan"
+        pencilAccent="Resmi LTC"
+        title={
           <>
-            <FileText className="h-3.5 w-3.5" />
-            Ketentuan Resmi
+            Syarat &amp; <span className="text-orange-500">Ketentuan</span>
           </>
         }
-        title={<>Syarat &amp; <span className="text-orange-500">Ketentuan</span></>}
-        description="Harap baca dengan teliti sebelum melakukan pemesanan tiket"
+        description="Harap baca ketentuan pemesanan, batas waktu pembayaran, dan aturan masuk gedung teater sebelum melakukan transaksi."
         maxWidth="4xl"
       />
 
-      {/* Content Section */}
-      <div className="mx-auto max-w-4xl px-4 py-16">
-        {/* Last Updated */}
-        <div className="mb-8 rounded-lg bg-zinc-100 px-4 py-3 text-sm text-zinc-600">
-          <strong>Terakhir diperbarui:</strong> Juni 2026
+      <div className="mx-auto max-w-4xl px-6 pb-24 sm:px-8">
+        {/* Highlight Callout */}
+        <FadeIn direction="up">
+          <div className="neu-out mb-10 rounded-3xl bg-white p-6 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-[#111827]">
+                <AlertCircle className="h-5 w-5 text-orange-500" />
+                <span>Ringkasan Kebijakan Inti</span>
+              </div>
+              <span className="neu-in rounded-xl px-3.5 py-1.5 text-xs font-bold text-zinc-700">
+                Pembaruan: Desember 2026
+              </span>
+            </div>
+            <p className="mt-4 text-sm leading-relaxed text-zinc-600">
+              Semua pembelian yang sudah terverifikasi bersifat final. Pastikan jadwal pementasan, kategori kursi, serta nominal transfer telah sesuai sebelum mengunggah bukti pembayaran dalam batas waktu{" "}
+              <strong className="text-[#111827]">24 jam</strong>.
+            </p>
+          </div>
+        </FadeIn>
+
+        {/* Numbered Sections */}
+        <div className="space-y-6">
+          {sections.map((sec, idx) => {
+            const Icon = sec.icon;
+            return (
+              <FadeIn key={sec.num} delay={idx * 60} direction="up">
+                <section className="neu-out rounded-3xl bg-white p-6 sm:p-8">
+                  <div className="mb-5 flex items-center gap-4 border-b border-zinc-100 pb-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#111827] text-white">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <span className="font-mono text-[11px] font-bold text-orange-600 uppercase">
+                        Bagian {sec.num}
+                      </span>
+                      <h2 className="font-display text-xl font-bold text-[#111827] sm:text-2xl">
+                        {sec.title}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <ul className="space-y-3">
+                    {sec.items.map((item, i) => (
+                      <li
+                        key={i}
+                        className="flex items-start gap-3 text-sm leading-relaxed text-zinc-700"
+                      >
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </FadeIn>
+            );
+          })}
         </div>
 
-        {/* Content */}
-        <div className="prose prose-zinc max-w-none">
-          {/* Section 1 */}
-          <section className="mb-8">
-            <h2 className="mb-4 text-2xl font-bold text-zinc-900">
-              1. Ketentuan Umum
+        {/* Contact & Agreement Card */}
+        <FadeIn direction="up" className="mt-10 space-y-6">
+          <div className="neu-out rounded-3xl bg-white p-6 sm:p-8">
+            <h2 className="font-display text-xl font-bold text-[#111827]">
+              Kontak Resmi &amp; Bantuan
             </h2>
-            <div className="space-y-3 text-zinc-700">
-              <p>
-                Dengan mengakses dan menggunakan platform pemesanan tiket LTC
-                Indonesia, Anda setuju untuk terikat dengan syarat dan ketentuan
-                berikut:
-              </p>
-              <ul className="ml-6 list-disc space-y-2">
-                <li>
-                  Platform ini hanya digunakan untuk pemesanan tiket pertunjukan
-                  teater yang diselenggarakan oleh LTC Indonesia.
-                </li>
-                <li>
-                  Informasi yang Anda berikan harus akurat, lengkap, dan
-                  terkini.
-                </li>
-                <li>
-                  Anda bertanggung jawab penuh atas kerahasiaan data pribadi dan
-                  transaksi Anda.
-                </li>
-                <li>
-                  LTC Indonesia berhak menolak atau membatalkan pesanan yang
-                  dianggap mencurigakan atau melanggar ketentuan.
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          {/* Section 2 */}
-          <section className="mb-8">
-            <h2 className="mb-4 text-2xl font-bold text-zinc-900">
-              2. Pemesanan dan Pembayaran
-            </h2>
-            <div className="space-y-3 text-zinc-700">
-              <p>Prosedur pemesanan dan pembayaran:</p>
-              <ul className="ml-6 list-disc space-y-2">
-                <li>
-                  Pemesanan tiket dilakukan melalui sistem guest checkout (tidak
-                  memerlukan registrasi akun).
-                </li>
-                <li>
-                  Pembayaran harus diselesaikan dalam waktu{" "}
-                  <strong>24 jam</strong> setelah pesanan dibuat. Pesanan akan
-                  otomatis dibatalkan jika melewati batas waktu.
-                </li>
-                <li>
-                  Metode pembayaran yang tersedia: Transfer Bank (myBCA, blu,
-                  Superbank) dan QRIS.
-                </li>
-                <li>
-                  Bukti pembayaran wajib diunggah melalui platform untuk proses
-                  verifikasi.
-                </li>
-                <li>
-                  Harga tiket yang tertera sudah final dan tidak termasuk biaya
-                  admin transfer bank (jika ada).
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          {/* Section 3 */}
-          <section className="mb-8">
-            <h2 className="mb-4 text-2xl font-bold text-zinc-900">
-              3. Verifikasi dan Pengiriman E-Tiket
-            </h2>
-            <div className="space-y-3 text-zinc-700">
-              <ul className="ml-6 list-disc space-y-2">
-                <li>
-                  Setelah bukti pembayaran diunggah, tim kami akan memverifikasi
-                  dalam waktu maksimal <strong>1x24 jam</strong> (hari kerja).
-                </li>
-                <li>
-                  E-tiket akan dikirim ke alamat email yang Anda daftarkan
-                  setelah pembayaran terverifikasi.
-                </li>
-                <li>
-                  Pastikan email yang Anda berikan aktif dan benar. LTC
-                  Indonesia tidak bertanggung jawab atas kesalahan email yang
-                  diinput oleh pembeli.
-                </li>
-                <li>
-                  E-tiket yang dikirim bersifat personal dan tidak dapat
-                  dipindahtangankan tanpa konfirmasi tertulis.
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          {/* Section 4 */}
-          <section className="mb-8">
-            <h2 className="mb-4 text-2xl font-bold text-zinc-900">
-              4. Kebijakan Pembatalan dan Pengembalian Dana
-            </h2>
-            <div className="space-y-3 text-zinc-700">
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
-                <p className="flex items-start gap-2 font-semibold text-red-700">
-                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-                  <span>
-                    PENTING: Semua pembelian tiket bersifat final dan tidak
-                    dapat dikembalikan (no-refund policy).
-                  </span>
-                </p>
+            <p className="mt-1.5 text-sm text-zinc-600">
+              Jika memerlukan klarifikasi mengenai ketentuan layanan atau kendala pembayaran, hubungi kami melalui kanal resmi berikut:
+            </p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="neu-in flex items-center gap-3 rounded-2xl p-4 text-xs">
+                <Mail className="h-4 w-4 shrink-0 text-orange-500" />
+                <div className="min-w-0">
+                  <p className="font-bold text-zinc-500 uppercase">Email</p>
+                  <p className="truncate font-semibold text-[#111827]">
+                    ltc.indonesia26@gmail.com
+                  </p>
+                </div>
               </div>
-              <ul className="ml-6 list-disc space-y-2">
-                <li>
-                  Pembatalan hanya dapat dilakukan sebelum pembayaran dilakukan
-                  (status: pending_payment).
-                </li>
-                <li>
-                  Setelah pembayaran terverifikasi dan e-tiket diterbitkan,
-                  pembatalan tidak dapat diproses.
-                </li>
-                <li>
-                  Tidak ada pengembalian dana untuk pertunjukan yang sudah
-                  berlangsung atau tiket yang tidak digunakan.
-                </li>
-                <li>
-                  Dalam hal pertunjukan dibatalkan oleh pihak LTC Indonesia,
-                  pengembalian dana 100% akan diproses dalam waktu 14 hari
-                  kerja.
-                </li>
-                <li>
-                  Perubahan jadwal pertunjukan tidak termasuk dalam kebijakan
-                  pengembalian dana. Tiket tetap berlaku untuk jadwal baru.
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          {/* Section 5 */}
-          <section className="mb-8">
-            <h2 className="mb-4 text-2xl font-bold text-zinc-900">
-              5. Ketentuan Penggunaan E-Tiket
-            </h2>
-            <div className="space-y-3 text-zinc-700">
-              <ul className="ml-6 list-disc space-y-2">
-                <li>
-                  E-tiket wajib ditunjukkan (dalam bentuk digital atau cetak)
-                  saat memasuki venue pertunjukan.
-                </li>
-                <li>
-                  Setiap e-tiket memiliki kode unik dan hanya berlaku untuk satu
-                  kali masuk.
-                </li>
-                <li>
-                  Duplikasi, pemalsuan, atau penyalahgunaan e-tiket dapat
-                  berakibat pada penolakan masuk tanpa pengembalian dana.
-                </li>
-                <li>
-                  Pemegang tiket wajib mengikuti tata tertib venue dan aturan
-                  yang ditetapkan panitia pertunjukan.
-                </li>
-                <li>
-                  LTC Indonesia berhak menolak masuk bagi siapa pun yang tidak
-                  mematuhi aturan atau mengganggu jalannya pertunjukan.
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          {/* Section 6 */}
-          <section className="mb-8">
-            <h2 className="mb-4 text-2xl font-bold text-zinc-900">
-              6. Privasi dan Keamanan Data
-            </h2>
-            <div className="space-y-3 text-zinc-700">
-              <ul className="ml-6 list-disc space-y-2">
-                <li>
-                  Data pribadi yang Anda berikan akan digunakan hanya untuk
-                  keperluan pemrosesan pesanan dan komunikasi terkait
-                  pertunjukan.
-                </li>
-                <li>
-                  LTC Indonesia berkomitmen untuk menjaga kerahasiaan data Anda
-                  dan tidak akan membagikannya kepada pihak ketiga tanpa izin.
-                </li>
-                <li>
-                  Kami menggunakan sistem keamanan standar industri untuk
-                  melindungi informasi Anda.
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          {/* Section 7 */}
-          <section className="mb-8">
-            <h2 className="mb-4 text-2xl font-bold text-zinc-900">
-              7. Tanggung Jawab dan Batasan
-            </h2>
-            <div className="space-y-3 text-zinc-700">
-              <ul className="ml-6 list-disc space-y-2">
-                <li>
-                  LTC Indonesia tidak bertanggung jawab atas kerugian pribadi,
-                  cedera, atau kehilangan barang selama pertunjukan.
-                </li>
-                <li>
-                  Kami tidak bertanggung jawab atas gangguan teknis, termasuk
-                  namun tidak terbatas pada kegagalan server, koneksi internet,
-                  atau masalah email.
-                </li>
-                <li>
-                  Force majeure (bencana alam, pandemi, keadaan darurat) dapat
-                  mengakibatkan pembatalan atau penundaan pertunjukan. Kebijakan
-                  khusus akan diinformasikan jika terjadi kondisi tersebut.
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          {/* Section 8 */}
-          <section className="mb-8">
-            <h2 className="mb-4 text-2xl font-bold text-zinc-900">
-              8. Perubahan Syarat dan Ketentuan
-            </h2>
-            <div className="space-y-3 text-zinc-700">
-              <p>
-                LTC Indonesia berhak untuk mengubah, memodifikasi, atau
-                memperbarui syarat dan ketentuan ini sewaktu-waktu tanpa
-                pemberitahuan sebelumnya. Perubahan akan berlaku efektif setelah
-                dipublikasikan di halaman ini. Anda disarankan untuk memeriksa
-                halaman ini secara berkala.
-              </p>
-            </div>
-          </section>
-
-          {/* Section 9 */}
-          <section className="mb-8">
-            <h2 className="mb-4 text-2xl font-bold text-zinc-900">
-              9. Kontak dan Bantuan
-            </h2>
-            <div className="space-y-3 text-zinc-700">
-              <p>
-                Jika Anda memiliki pertanyaan atau memerlukan bantuan terkait
-                syarat dan ketentuan ini, silakan hubungi kami melalui:
-              </p>
-              <div className="ml-6 space-y-1">
-                <p>
-                  <strong>Email:</strong> ltc.indonesia26@gmail.com
-                </p>
-                <p>
-                  <strong>WhatsApp:</strong> +62 852-2526-0146
-                </p>
-                <p>
-                  <strong>Telepon:</strong> 0882-9111-5815
-                </p>
-                <p>
-                  <strong>Alamat:</strong> Sinar Pamulang Blok B9 No 9, Pamulang Barat,
-                  Tangerang Selatan, Banten 15417
-                </p>
+              <div className="neu-in flex items-center gap-3 rounded-2xl p-4 text-xs">
+                <Phone className="h-4 w-4 shrink-0 text-orange-500" />
+                <div>
+                  <p className="font-bold text-zinc-500 uppercase">WhatsApp / Telepon</p>
+                  <p className="font-semibold text-[#111827]">
+                    +62 852-2526-0146 / 0882-9111-5815
+                  </p>
+                </div>
+              </div>
+              <div className="neu-in flex items-start gap-3 rounded-2xl p-4 text-xs sm:col-span-2">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+                <div>
+                  <p className="font-bold text-zinc-500 uppercase">Lokasi Venue</p>
+                  <p className="font-semibold text-[#111827]">
+                    Sinar Pamulang Blok B9 No 9, Pamulang Barat, Tangerang Selatan, Banten 15417
+                  </p>
+                </div>
               </div>
             </div>
-          </section>
-        </div>
+          </div>
 
-        {/* Agreement Box */}
-        <div className="mt-12 rounded-2xl border border-orange-200 bg-orange-50 p-6">
-          <p className="text-center text-sm text-orange-800">
-            Dengan melakukan pemesanan tiket, Anda menyatakan telah membaca,
-            memahami, dan menyetujui seluruh syarat dan ketentuan yang berlaku.
-          </p>
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-zinc-200 bg-[#f8fafc] p-6">
+            <p className="max-w-xl text-xs leading-relaxed text-zinc-600 sm:text-sm">
+              Dengan menyelesaikan pemesanan tiket di LTC Indonesia, Anda menyetujui seluruh Syarat &amp; Ketentuan serta Kebijakan Privasi yang berlaku.
+            </p>
+            <Link
+              href="/kebijakan-privasi"
+              className="neu-btn inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-[#111827]"
+            >
+              Baca Kebijakan Privasi
+              <ArrowRight className="h-4 w-4 text-orange-500" />
+            </Link>
+          </div>
+        </FadeIn>
       </div>
     </div>
   );

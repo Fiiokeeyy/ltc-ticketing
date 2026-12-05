@@ -9,7 +9,6 @@ import ConfirmModal from "@/components/modal/ConfirmModal";
 import {
   LayoutDashboard,
   Receipt,
-  MessageSquare,
   Ticket,
   LogOut,
   ScanLine,
@@ -61,11 +60,6 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       href: "/admin/transactions",
       icon: Receipt,
       label: "Kelola Tiket",
-    },
-    {
-      href: "/admin/testimonials",
-      icon: MessageSquare,
-      label: "Moderasi Ulasan",
     },
     {
       href: "/admin/events",

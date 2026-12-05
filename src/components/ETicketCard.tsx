@@ -8,11 +8,18 @@ import {
   MapPin,
   User,
   Ticket,
-  CheckCircle,
+  CheckCircle2,
+  ScanLine,
   LayoutDashboard,
+  ShieldCheck,
+  Info,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import Interactive3DCard from "@/components/motion/Interactive3DCard";
+
+export interface ScannedTicketInfo {
+  ticketIndex: number;
+  scannedAt: string;
+}
 
 interface ETicketCardProps {
   orderId: string;
@@ -24,6 +31,7 @@ interface ETicketCardProps {
   ticketQuantity: number;
   totalAmount: number;
   createdAt: Date;
+  scannedTickets?: ScannedTicketInfo[];
 }
 
 export default function ETicketCard({
@@ -35,12 +43,12 @@ export default function ETicketCard({
   ticketCategory,
   ticketQuantity,
   totalAmount,
+  scannedTickets = [],
 }: ETicketCardProps) {
   const handlePrint = () => {
     window.print();
   };
 
-  // Format dates
   const showDate = new Date(eventDate);
   const dateStr = showDate.toLocaleDateString("id-ID", {
     weekday: "long",
@@ -53,231 +61,260 @@ export default function ETicketCard({
     minute: "2-digit",
   });
 
+  const scanMap = new Map<number, string>();
+  for (const s of scannedTickets) {
+    scanMap.set(s.ticketIndex, s.scannedAt);
+  }
+
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 print:max-w-none print:px-0">
-      {/* Action Buttons - Hidden when printing */}
+    <div className="mx-auto w-full max-w-4xl print:max-w-none print:px-0">
+      {/* Top Action Strip - Hidden on print */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href="/dashboard"
-          className="neu-sm inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-zinc-800 transition-colors hover:text-orange-600"
+          className="neu-sm inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-[#111827] hover:text-orange-600"
         >
-          <LayoutDashboard className="h-4 w-4" />
+          <LayoutDashboard className="h-4 w-4 text-orange-500" />
           Kembali ke Dashboard
         </Link>
         <button
+          type="button"
           onClick={handlePrint}
-          className="neu-btn-primary flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold cursor-pointer"
+          className="neu-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-bold cursor-pointer"
         >
-          <Printer className="h-5 w-5" />
+          <Printer className="h-4 w-4" />
           Cetak / Simpan PDF
         </button>
       </div>
 
+      {/* Individual Boarding Pass per Ticket */}
       <div className="space-y-8">
-        {Array.from({ length: ticketQuantity }).map((_, index) => (
-          <Interactive3DCard key={`${orderId}-${index}`} maxTilt={4}>
-          <div
-            className="neu-elevated flex flex-col overflow-hidden rounded-3xl print:mb-12 print:flex print:flex-row print:break-inside-avoid print:break-after-page print:border print:border-zinc-200 print:bg-white print:shadow-none md:flex-row"
-          >
-            {/* Left/Main Section */}
-            <div className="flex flex-1 flex-col bg-white">
-              {/* Header - Solid Stage Orange */}
-              <div className="relative overflow-hidden bg-orange-500 px-6 py-6 text-white">
-                {/* Decorative circles */}
-                <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
-                <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
+        {Array.from({ length: ticketQuantity }).map((_, index) => {
+          const ticketNumber = index + 1;
+          const scannedAtIso = scanMap.get(ticketNumber);
+          const isScanned = Boolean(scannedAtIso);
+          const scannedLabel = scannedAtIso
+            ? new Date(scannedAtIso).toLocaleString("id-ID", {
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              }) + " WIB"
+            : null;
 
-                <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <div className="mb-2 flex items-center gap-2">
-                      <Ticket className="h-5 w-5 text-orange-100" />
-                      <span className="text-sm font-medium text-orange-100">
-                        LTC Indonesia
-                      </span>
-                    </div>
-                    <h1 className="line-clamp-2 text-2xl font-extrabold md:text-3xl">
-                      {eventTitle}
-                    </h1>
+          return (
+            <div
+              key={`${orderId}-${ticketNumber}`}
+              className="neu-elevated flex flex-col overflow-hidden rounded-3xl border border-white/80 bg-white print:mb-10 print:flex-row print:break-inside-avoid print:break-after-page print:border print:border-zinc-300 print:shadow-none md:flex-row"
+            >
+              {/* Left / Main Stage Ticket Body */}
+              <div className="flex flex-1 flex-col bg-white">
+                {/* Editorial Obsidian Stage Header */}
+                <div className="relative overflow-hidden border-b-4 border-orange-500 bg-[#111827] px-6 py-6 text-white">
+                  <div className="pointer-events-none absolute -right-12 -bottom-12 opacity-15 print:hidden">
+                    <svg viewBox="0 0 180 180" className="h-44 w-44" aria-hidden="true">
+                      <circle
+                        cx="90"
+                        cy="90"
+                        r="70"
+                        fill="none"
+                        stroke="#f97316"
+                        strokeWidth="1.5"
+                        strokeDasharray="6 6"
+                      />
+                      <circle
+                        cx="90"
+                        cy="90"
+                        r="44"
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeWidth="1"
+                        strokeDasharray="4 6"
+                      />
+                    </svg>
                   </div>
 
-                  {/* Verified Badge */}
-                  <div className="shrink-0 flex items-center gap-1.5 rounded-full border border-green-400/30 bg-green-500/20 px-3 py-1.5 text-green-50 backdrop-blur-sm">
-                    <CheckCircle className="h-4 w-4" />
-                    <span className="text-xs font-bold tracking-wider">
-                      VERIFIED
-                    </span>
+                  <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="mb-2 flex items-center gap-2 text-xs font-bold tracking-wider text-orange-400 uppercase">
+                        <Ticket className="h-4 w-4" />
+                        <span>LTC Indonesia Official Stage Pass</span>
+                      </div>
+                      <h1 className="font-display line-clamp-2 text-2xl font-bold leading-tight sm:text-3xl">
+                        {eventTitle}
+                      </h1>
+                    </div>
+
+                    {isScanned ? (
+                      <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-[11px] font-bold tracking-wider text-white uppercase">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>SUDAH DIPINDAI</span>
+                      </div>
+                    ) : (
+                      <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-500 px-3.5 py-1.5 text-[11px] font-bold tracking-wider text-white uppercase">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        <span>TIKET AKTIF</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Details Grid */}
+                <div className="flex flex-1 flex-col justify-between space-y-5 p-6">
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <div className="neu-in flex items-start gap-3 rounded-2xl p-3.5">
+                      <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+                      <div>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase">
+                          Tanggal Pertunjukan
+                        </p>
+                        <p className="mt-0.5 text-sm font-bold text-[#111827]">
+                          {dateStr}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="neu-in flex items-start gap-3 rounded-2xl p-3.5">
+                      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+                      <div>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase">
+                          Jam Pertunjukan
+                        </p>
+                        <p className="mt-0.5 text-sm font-bold text-[#111827]">
+                          {timeStr} WIB
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="neu-in flex items-start gap-3 rounded-2xl p-3.5">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+                      <div>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase">
+                          Lokasi Gedung
+                        </p>
+                        <p className="mt-0.5 text-sm font-bold text-[#111827]">
+                          LTC Indonesia
+                        </p>
+                        <p className="text-[11px] text-zinc-600">
+                          Jl. Ir. H. Juanda No.95, Ciputat
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="neu-in flex items-start gap-3 rounded-2xl p-3.5">
+                      <User className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase">
+                          Pemegang Tiket
+                        </p>
+                        <p className="mt-0.5 truncate text-sm font-bold text-[#111827]">
+                          {customerName}
+                        </p>
+                        <p className="truncate text-[11px] text-zinc-600">
+                          {customerEmail}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Scan Banner if checked in + Order Footer */}
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-zinc-200 bg-[#f8fafc] p-3.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-zinc-600">
+                          Total Transaksi
+                        </span>
+                        <span className="font-mono font-bold text-[#111827]">
+                          Rp {totalAmount.toLocaleString("id-ID")}
+                        </span>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between border-t border-zinc-200 pt-2">
+                        <span className="text-zinc-500">Status Pintu Gate</span>
+                        {isScanned ? (
+                          <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Dipindai ({scannedLabel})
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 font-bold text-orange-600">
+                            <ScanLine className="h-3.5 w-3.5" />
+                            Siap Dipindai (1x)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-zinc-200 bg-[#f8fafc] p-3.5 text-xs text-zinc-700">
+                      <p className="mb-1.5 flex items-center gap-1.5 font-bold text-[#111827]">
+                        <Info className="h-3.5 w-3.5 text-orange-500" />
+                        Ketentuan Masuk
+                      </p>
+                      <p className="leading-relaxed text-zinc-600">
+                        Tunjukkan QR Code kepada petugas pintu teater 30 menit sebelum acara. Berlaku untuk 1x check-in.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Event Details Content */}
-              <div className="flex flex-1 flex-col justify-between space-y-6 p-6">
-                {/* Grid Info */}
-                <div className="grid gap-6 sm:grid-cols-2">
-                  {/* Date */}
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100">
-                      <Calendar className="h-5 w-5 text-orange-500" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-zinc-500">
-                        Tanggal Pertunjukan
-                      </p>
-                      <p className="text-sm font-semibold text-zinc-900">
-                        {dateStr}
-                      </p>
-                    </div>
-                  </div>
+              {/* Perforated Tear Divider */}
+              <div className="relative flex items-center justify-center bg-white print:w-7 print:flex-col md:w-7 md:flex-col">
+                <div className="absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-[#f8fafc] print:hidden md:hidden" />
+                <div className="absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-[#f8fafc] print:hidden md:hidden" />
+                <div className="w-full border-t-2 border-dashed border-zinc-300 md:hidden print:hidden" />
 
-                  {/* Time */}
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100">
-                      <Clock className="h-5 w-5 text-orange-500" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-zinc-500">Waktu</p>
-                      <p className="text-sm font-semibold text-zinc-900">
-                        {timeStr} WIB
-                      </p>
-                    </div>
-                  </div>
+                <div className="absolute -top-3 left-1/2 hidden h-6 w-6 -translate-x-1/2 rounded-full bg-[#f8fafc] print:block md:block" />
+                <div className="absolute -bottom-3 left-1/2 hidden h-6 w-6 -translate-x-1/2 rounded-full bg-[#f8fafc] print:block md:block" />
+                <div className="hidden h-full border-l-2 border-dashed border-zinc-300 print:block md:block" />
+              </div>
 
-                  {/* Location */}
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100">
-                      <MapPin className="h-5 w-5 text-orange-500" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-zinc-500">
-                        Lokasi
-                      </p>
-                      <p className="line-clamp-1 text-sm font-semibold text-zinc-900">
-                        LTC Indonesia
-                      </p>
-                      <p className="line-clamp-1 text-xs text-zinc-600">
-                        Jl. Ir. H. Juanda No.95, Ciputat
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Customer */}
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100">
-                      <User className="h-5 w-5 text-orange-500" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-zinc-500">
-                        Pemegang Tiket
-                      </p>
-                      <p className="line-clamp-1 text-sm font-semibold text-zinc-900">
-                        {customerName}
-                      </p>
-                    </div>
-                  </div>
+              {/* Right / QR Boarding Stub */}
+              <div className="flex w-full shrink-0 flex-col items-center justify-center bg-[#f8fafc] p-6 print:w-64 md:w-64">
+                <div className="mb-4 text-center">
+                  <p className="text-[10px] font-bold tracking-widest text-zinc-500 uppercase">
+                    Kategori Kursi
+                  </p>
+                  <p className="font-display mt-0.5 text-xl font-bold text-orange-600">
+                    {ticketCategory}
+                  </p>
+                  <p className="mt-1 font-mono text-xs font-semibold text-zinc-600">
+                    Tiket {ticketNumber} dari {ticketQuantity}
+                  </p>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {/* Order Information */}
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-                    <h3 className="mb-3 text-xs font-bold text-zinc-900">
-                      Informasi Pesanan
-                    </h3>
-                    <div className="space-y-2">
-                      <div className="flex flex-col gap-1">
-                        <span className="text-xs text-zinc-600">Email</span>
-                        <span className="break-all text-xs font-medium text-zinc-900">
-                          {customerEmail}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between border-t border-zinc-200 pt-2">
-                        <span className="text-xs text-zinc-600">Total</span>
-                        <span className="text-xs font-bold text-orange-500">
-                          Rp {totalAmount.toLocaleString("id-ID")}
-                        </span>
-                      </div>
+                <div
+                  className={`relative mb-4 rounded-2xl bg-white p-3.5 shadow-sm border ${
+                    isScanned ? "border-emerald-300 opacity-70" : "border-zinc-200"
+                  }`}
+                >
+                  <QRCodeSVG value={`${orderId}-${ticketNumber}`} size={126} />
+                  {isScanned && (
+                    <div className="mt-2 rounded-lg bg-emerald-100 px-2 py-1 text-center text-[10px] font-extrabold text-emerald-800 uppercase">
+                      Telah Dipakai
                     </div>
-                  </div>
-
-                  {/* Important Notes */}
-                  <div className="rounded-xl bg-blue-50 p-4 print:break-inside-avoid">
-                    <h4 className="mb-2 flex items-center gap-1 text-xs font-bold text-blue-900">
-                      📌 Petunjuk:
-                    </h4>
-                    <ul className="space-y-1 text-xs text-blue-800">
-                      <li className="flex gap-2">
-                        <span className="text-blue-500">•</span>
-                        <span>Siapkan e-tiket ini kepada petugas</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-blue-500">•</span>
-                        <span>QR Code hanya berlaku untuk 1x scan</span>
-                      </li>
-                    </ul>
-                  </div>
+                  )}
                 </div>
 
-                {/* Footer Left */}
-                <div className="border-t border-zinc-200 pt-4 text-center">
-                  <p className="text-xs text-zinc-500">
-                    © 2026 LTC Indonesia. All rights reserved.
+                <div className="w-full text-center">
+                  <p className="mb-1 text-[10px] font-bold tracking-wider text-zinc-500 uppercase">
+                    Kode Tiket
+                  </p>
+                  <p className="rounded-xl bg-zinc-200/70 px-2.5 py-1.5 font-mono text-xs font-bold text-[#111827]">
+                    {orderId.slice(0, 10)}-{ticketNumber}
                   </p>
                 </div>
               </div>
             </div>
-
-            {/* Separator - Vertical on Desktop/Print, Horizontal on Mobile */}
-            <div className="relative flex items-center justify-center bg-white print:w-8 print:flex-col md:w-8 md:flex-col">
-              {/* Horizontal Notches & Line (Mobile) */}
-              <div className="absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-zinc-50 print:hidden md:hidden"></div>
-              <div className="absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-zinc-50 print:hidden md:hidden"></div>
-              <div className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-zinc-300 print:hidden md:hidden"></div>
-
-              {/* Vertical Notches & Line (Desktop/Print) */}
-              <div className="absolute -top-3 left-1/2 hidden h-6 w-6 -translate-x-1/2 rounded-full bg-zinc-50 print:block md:block"></div>
-              <div className="absolute -bottom-3 left-1/2 hidden h-6 w-6 -translate-x-1/2 rounded-full bg-zinc-50 print:block md:block"></div>
-              <div className="absolute inset-y-0 left-1/2 hidden border-l-2 border-dashed border-zinc-300 print:block md:block"></div>
-            </div>
-
-            {/* Right/Stub Section */}
-            <div className="flex w-full shrink-0 flex-col items-center justify-center bg-zinc-50 p-6 print:w-64 md:w-64">
-              <div className="mb-4 text-center">
-                <p className="mb-1 text-xs font-bold uppercase tracking-widest text-zinc-400">
-                  Kategori
-                </p>
-                <p className="text-xl font-black text-orange-600">
-                  {ticketCategory}
-                </p>
-                <p className="mt-1 text-xs font-semibold text-zinc-500">
-                  Tiket {index + 1} dari {ticketQuantity}
-                </p>
-              </div>
-
-              <div className="mb-4 rounded-xl border-2 border-white bg-white p-3 shadow-sm">
-                <QRCodeSVG value={`${orderId}-${index + 1}`} size={120} />
-              </div>
-
-              <div className="w-full text-center">
-                <p className="mb-1 text-[10px] font-semibold uppercase text-zinc-500">
-                  Order ID
-                </p>
-                <p className="rounded bg-zinc-200/50 px-2 py-1 font-mono text-xs font-bold text-zinc-900">
-                  {orderId.slice(0, 8).toUpperCase()}-{index + 1}
-                </p>
-              </div>
-            </div>
-          </div>
-          </Interactive3DCard>
-        ))}
+          );
+        })}
       </div>
 
-      {/* Print Instructions - Hidden when printing */}
-      <div className="mt-6 rounded-xl bg-white p-6 text-center shadow-lg print:hidden">
-        <p className="text-sm text-zinc-600">
-          💡 <strong>Tips:</strong> Gunakan fitur &quot;Cetak&quot; browser Anda
-          dan pilih &quot;Simpan sebagai PDF&quot; untuk menyimpan e-tiket ini
-          secara offline. Saat mencetak, pastikan margin kertas diatur dengan
-          baik.
-        </p>
+      {/* Print Hint */}
+      <div className="neu-out mt-6 flex items-center justify-center gap-2 rounded-2xl bg-white px-6 py-4 text-center text-xs text-zinc-600 print:hidden">
+        <Printer className="h-4 w-4 shrink-0 text-orange-500" />
+        <span>
+          Gunakan tombol <strong>Cetak / Simpan PDF</strong> di atas untuk menyimpan E-Tiket sebagai dokumen offline.
+        </span>
       </div>
     </div>
   );

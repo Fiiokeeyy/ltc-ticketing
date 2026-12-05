@@ -11,6 +11,7 @@ import {
   XCircle,
   AlertCircle,
   ArrowUpRight,
+  ScanLine,
 } from "lucide-react";
 
 export interface DashboardOrderItem {
@@ -24,6 +25,8 @@ export interface DashboardOrderItem {
   paymentMethod: string;
   status: string;
   createdAt: string;
+  scannedCount?: number;
+  lastScannedAt?: string | null;
 }
 
 const STATUS_MAP: Record<
@@ -70,6 +73,12 @@ export default function TicketOrderCard({
   const statusInfo = STATUS_MAP[order.status] ?? STATUS_MAP.pending_payment;
   const StatusIcon = statusInfo.Icon;
 
+  const scannedCount = order.scannedCount ?? 0;
+  const isVerified = order.status === "verified";
+  const allScanned = isVerified && scannedCount >= order.ticketQuantity;
+  const partiallyScanned =
+    isVerified && scannedCount > 0 && scannedCount < order.ticketQuantity;
+
   const formattedShowDate = new Date(order.eventShowDate).toLocaleDateString(
     "id-ID",
     {
@@ -88,23 +97,56 @@ export default function TicketOrderCard({
     minimumFractionDigits: 0,
   }).format(order.totalAmount);
 
+  const scannedTimeStr = order.lastScannedAt
+    ? new Date(order.lastScannedAt).toLocaleString("id-ID", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }) + " WIB"
+    : null;
+
   return (
-    <div className="neu-out rounded-2xl p-5 sm:p-6 transition-transform duration-200 hover:-translate-y-0.5">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-mono rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white">
+    <div className="neu-out rounded-3xl bg-white p-5 sm:p-6">
+      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+        <div className="min-w-0 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono rounded-lg bg-[#111827] px-2.5 py-1 text-[11px] font-semibold text-white">
               {order.id}
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${statusInfo.bg} ${statusInfo.text}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${statusInfo.bg} ${statusInfo.text}`}
             >
               <StatusIcon className="h-3.5 w-3.5" />
               {statusInfo.label}
             </span>
+
+            {/* Gate Scan Status Pill */}
+            {isVerified && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                  allScanned
+                    ? "bg-[#111827] text-white"
+                    : partiallyScanned
+                      ? "bg-amber-100 text-amber-800"
+                      : "neu-in text-zinc-700"
+                }`}
+              >
+                {allScanned ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <ScanLine className="h-3.5 w-3.5 text-orange-500" />
+                )}
+                {allScanned
+                  ? `Sudah Dipindai (${scannedCount}/${order.ticketQuantity})`
+                  : partiallyScanned
+                    ? `Dipindai ${scannedCount}/${order.ticketQuantity} Tiket`
+                    : "Siap Check-in Gate"}
+              </span>
+            )}
           </div>
 
-          <h3 className="font-display text-xl font-bold text-zinc-900">
+          <h3 className="font-display text-xl font-bold text-[#111827]">
             {order.eventTitle}
           </h3>
 
@@ -117,27 +159,35 @@ export default function TicketOrderCard({
               <Ticket className="h-3.5 w-3.5 text-orange-500" />
               {order.ticketCategory} &times; {order.ticketQuantity} Tiket
             </span>
+            {scannedTimeStr && (
+              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Check-in terakhir: {scannedTimeStr}
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-col items-start gap-3 sm:items-end">
+        <div className="flex flex-col items-start gap-3 border-t border-zinc-100 pt-4 sm:items-end sm:border-t-0 sm:pt-0">
           <div className="text-left sm:text-right">
-            <p className="text-[11px] font-medium text-zinc-500 uppercase">
+            <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase">
               Total Pembayaran
             </p>
-            <p className="font-mono text-lg font-bold text-zinc-900">
+            <p className="font-mono text-lg font-extrabold text-[#111827]">
               {formattedPrice}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {order.status === "verified" && (
+            {isVerified && (
               <Link
                 href={`/e-tiket/${order.id}`}
-                className="neu-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+                className={`${
+                  allScanned ? "neu-btn text-[#111827]" : "neu-btn-primary"
+                } inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold`}
               >
                 <QrCode className="h-3.5 w-3.5" />
-                Buka E-Tiket
+                {allScanned ? "Lihat Arsip E-Tiket" : "Buka E-Tiket QR"}
               </Link>
             )}
 
@@ -146,7 +196,7 @@ export default function TicketOrderCard({
               order.status === "rejected") && (
               <Link
                 href={`/payment/${order.id}`}
-                className="neu-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+                className="neu-btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
               >
                 <CreditCard className="h-3.5 w-3.5" />
                 {order.status === "pending_payment"
@@ -158,7 +208,7 @@ export default function TicketOrderCard({
             {order.status === "cancelled" && (
               <Link
                 href="/tiket"
-                className="neu-sm inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-zinc-800 hover:text-orange-600"
+                className="neu-sm inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-[#111827] hover:text-orange-600"
               >
                 Pesan Lagi
                 <ArrowUpRight className="h-3.5 w-3.5" />

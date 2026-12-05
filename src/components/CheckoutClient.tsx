@@ -391,11 +391,11 @@ export default function CheckoutClient({
                 </div>
 
                 {/* Payment Method Selection */}
-                <div className="mt-6 border-t border-zinc-200 pt-6">
-                  <label className="mb-3 block text-sm font-medium text-zinc-700">
+                <div className="mt-6 border-t border-zinc-200/80 pt-6">
+                  <label className="mb-3 block text-xs font-bold text-zinc-700 uppercase">
                     Metode Pembayaran
                   </label>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {paymentMethods.map((method) => {
                       const Icon =
                         method.type === "qris"
@@ -415,14 +415,16 @@ export default function CheckoutClient({
                               paymentMethod: method.id,
                             })
                           }
-                          className={`flex flex-col items-center justify-center gap-2 rounded-xl border p-3 transition-all cursor-pointer ${
+                          className={`flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-2xl p-3 text-center transition-all cursor-pointer ${
                             isSelected
-                              ? "border-orange-500 bg-orange-50 text-orange-500 ring-1 ring-orange-500"
-                              : "border-zinc-200 bg-white text-zinc-600 hover:border-orange-300"
+                              ? "neu-in border border-orange-400 text-orange-600"
+                              : "neu-sm text-zinc-700 hover:text-[#111827]"
                           }`}
                         >
-                          <Icon className="h-5 w-5" />
-                          <span className="text-xs font-medium text-center">
+                          <Icon
+                            className={`h-5 w-5 ${isSelected ? "text-orange-500" : "text-zinc-500"}`}
+                          />
+                          <span className="text-xs font-bold leading-tight">
                             {method.name}
                           </span>
                         </button>
@@ -434,7 +436,10 @@ export default function CheckoutClient({
 
               {/* Error Message */}
               {errorMessage && (
-                <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                <div
+                  role="alert"
+                  className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700"
+                >
                   {errorMessage}
                 </div>
               )}
@@ -443,7 +448,7 @@ export default function CheckoutClient({
               <button
                 type="submit"
                 disabled={isSubmitting || !isFormValid}
-                className="mt-6 w-full rounded-xl bg-orange-500 px-6 py-4 font-semibold text-white shadow-lg transition-all hover:bg-orange-600 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-orange-500 lg:hidden cursor-pointer"
+                className="neu-btn-primary mt-6 flex min-h-[48px] w-full items-center justify-center rounded-xl px-6 py-3.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 lg:hidden cursor-pointer"
               >
                 {isSubmitting ? (
                   <span className="flex items-center justify-center gap-2">
@@ -460,17 +465,17 @@ export default function CheckoutClient({
 
         {/* Right Column - Summary (Sticky) */}
         <div className="lg:col-span-5">
-          <div className="sticky top-24 space-y-6">
+          <div className="sticky top-24 space-y-5">
             {/* Order Summary Card */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-6 text-xl font-bold text-zinc-900">
+            <div className="neu-out rounded-3xl bg-white p-6 md:p-7">
+              <h2 className="font-display mb-5 text-2xl font-bold text-[#111827]">
                 Ringkasan Pesanan
               </h2>
 
               {/* Event Info */}
-              <div className="mb-6 flex gap-4">
+              <div className="neu-in mb-6 flex gap-4 rounded-2xl p-3.5">
                 {event.posterUrl && !posterError ? (
-                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg">
+                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl">
                     <Image
                       src={event.posterUrl}
                       alt={event.title}
@@ -481,25 +486,25 @@ export default function CheckoutClient({
                     />
                   </div>
                 ) : (
-                  <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg bg-[#fff1e6]">
+                  <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-[#fff1e6]">
                     <TicketIcon className="h-8 w-8 text-orange-500" />
                   </div>
                 )}
-                <div className="flex-1">
-                  <h3 className="mb-2 font-semibold text-zinc-900">
+                <div className="min-w-0 flex-1">
+                  <h3 className="mb-2 line-clamp-2 font-display text-base font-bold text-[#111827]">
                     {event.title}
                   </h3>
                   <div className="space-y-1 text-xs text-zinc-600">
                     <div className="flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5" />
-                      <span>{dateStr}</span>
+                      <Calendar className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+                      <span className="truncate">{dateStr}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5" />
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-orange-500" />
                       <span>{timeStr} WIB</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5" />
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-orange-500" />
                       <span>LTC Indonesia</span>
                     </div>
                   </div>
@@ -507,10 +512,10 @@ export default function CheckoutClient({
               </div>
 
               {/* Order Details */}
-              <div className="space-y-3 border-t border-zinc-200 pt-4">
+              <div className="space-y-3 border-t border-zinc-200/80 pt-4">
                 <div className="flex justify-between text-sm">
                   <span className="text-zinc-600">Kategori Tiket</span>
-                  <span className="font-medium text-zinc-900">
+                  <span className="font-bold text-[#111827]">
                     {selectedTicket?.categoryName}
                   </span>
                 </div>
@@ -518,15 +523,15 @@ export default function CheckoutClient({
                   <span className="text-zinc-600">
                     Harga Tiket x {formData.quantity}
                   </span>
-                  <span className="font-medium text-zinc-900">
+                  <span className="font-mono font-semibold text-[#111827]">
                     Rp {subtotal.toLocaleString("id-ID")}
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-zinc-200 pt-3">
-                  <span className="text-lg font-bold text-zinc-900">
+                <div className="flex items-center justify-between border-t border-zinc-200/80 pt-3">
+                  <span className="text-base font-bold text-[#111827]">
                     Total Pembayaran
                   </span>
-                  <span className="text-lg font-bold text-orange-500">
+                  <span className="font-mono text-xl font-extrabold text-orange-600">
                     Rp {total.toLocaleString("id-ID")}
                   </span>
                 </div>
@@ -543,7 +548,7 @@ export default function CheckoutClient({
                 }
               }}
               disabled={isSubmitting || !isFormValid}
-              className="hidden w-full rounded-xl bg-orange-500 px-6 py-4 font-semibold text-white shadow-lg transition-all hover:bg-orange-600 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-orange-500 lg:block cursor-pointer"
+              className="neu-btn-primary hidden min-h-[52px] w-full rounded-2xl px-6 py-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 lg:block cursor-pointer"
             >
               {isSubmitting ? (
                 <span className="flex items-center justify-center gap-2">

@@ -13,9 +13,9 @@ import {
   ScanLine,
   Ticket,
 } from "lucide-react";
-import { eq, desc, gte, inArray, and } from "drizzle-orm";
+import { eq, gte, inArray, and } from "drizzle-orm";
 import { db } from "@/db";
-import { testimonials, events, tickets } from "@/db/schema";
+import { events, tickets } from "@/db/schema";
 import WorkflowSection from "@/components/WorkflowSection";
 import TestimonialSlider from "@/components/TestimonialSlider";
 import TeamSection from "@/components/TeamSection";
@@ -44,17 +44,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const now = new Date();
-  const [approvedTestimonials, activeEvents, session] = await Promise.all([
-    db
-      .select({
-        id: testimonials.id,
-        name: testimonials.name,
-        rating: testimonials.rating,
-        message: testimonials.message,
-      })
-      .from(testimonials)
-      .where(eq(testimonials.status, "approved"))
-      .orderBy(desc(testimonials.createdAt)),
+  const [activeEvents, session] = await Promise.all([
     db
       .select({ id: events.id })
       .from(events)
@@ -151,7 +141,10 @@ export default async function Home() {
           maxWidth="4xl"
           size="large"
         >
-          <HeroOrderButton isLoggedIn={Boolean(session)} />
+          <HeroOrderButton
+            isLoggedIn={Boolean(session)}
+            userRole={session?.role}
+          />
           <a
             href="#alur-pesan"
             className="neu-btn inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold"
@@ -278,6 +271,7 @@ export default async function Home() {
                 <div className="flex flex-wrap gap-3 pt-2">
                   <HeroOrderButton
                     isLoggedIn={Boolean(session)}
+                    userRole={session?.role}
                     label="Buka Jadwal Pertunjukan"
                   />
                   {!session && (
@@ -382,15 +376,7 @@ export default async function Home() {
           </FadeIn>
 
           <div className="mt-12">
-            {approvedTestimonials.length > 0 ? (
-              <TestimonialSlider testimonials={approvedTestimonials} />
-            ) : (
-              <div className="neu-out mx-auto max-w-xl rounded-3xl bg-white p-8 text-center">
-                <p className="text-sm text-zinc-600">
-                  Belum ada ulasan penonton yang ditampilkan saat ini.
-                </p>
-              </div>
-            )}
+            <TestimonialSlider />
           </div>
         </div>
       </section>
