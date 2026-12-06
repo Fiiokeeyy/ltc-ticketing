@@ -2,7 +2,7 @@
 
 import { db } from "@/db";
 import { events, tickets, transactions } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/actions/authActions";
@@ -132,7 +132,9 @@ export async function updateEvent(id: string, data: UpdateEventData) {
     }
 
     await db.transaction(async (tx) => {
-      // 1. Update event
+      const nextIsArchived = new Date(data.showDate).getTime() < Date.now();
+
+      // 1. Update event (future date reactivates automatically; past date marks archived/completed)
       await tx
         .update(events)
         .set({
@@ -140,6 +142,7 @@ export async function updateEvent(id: string, data: UpdateEventData) {
           description: data.description,
           posterUrl: data.posterUrl,
           showDate: data.showDate,
+          isArchived: nextIsArchived,
         })
         .where(eq(events.id, id));
 
@@ -220,6 +223,29 @@ export async function toggleArchiveEvent(id: string, isArchived: boolean) {
       return { success: false, error: auth.error };
     }
 
+    const [target] = await db
+      .select({ id: events.id, showDate: events.showDate })
+      .from(events)
+      .where(eq(events.id, id))
+      .limit(1);
+
+    if (!target) {
+      return { success: false, error: "Pertunjukan tidak ditemukan." };
+    }
+
+    if (new Date(target.showDate).getTime() < Date.now()) {
+      await db
+        .update(events)
+        .set({ isArchived: true })
+        .where(eq(events.id, id));
+      revalidateEventRoutes(id);
+      return {
+        success: false,
+        error:
+          "Pertunjukan yang tanggalnya sudah berlalu otomatis berstatus Selesai & Diarsipkan. Ubah tanggal ke jadwal mendatang melalui Edit untuk mengaktifkannya kembali.",
+      };
+    }
+
     await db.update(events).set({ isArchived }).where(eq(events.id, id));
 
     revalidateEventRoutes(id);
@@ -231,4 +257,15 @@ export async function toggleArchiveEvent(id: string, isArchived: boolean) {
       error: "Gagal memperbarui status arsip pertunjukan.",
     };
   }
+}
+
+/**
+ * Auto-archive any past-date events so database state matches automatic "Selesai & Diarsipkan" status.
+ */
+export async function syncCompletedEventsArchive() {
+  const now = new Date();
+  await db
+    .update(events)
+    .set({ isArchived: true })
+    .where(and(lt(events.showDate, now), eq(events.isArchived, false)));
 }

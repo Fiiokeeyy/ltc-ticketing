@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, XCircle, AlertCircle } from "lucide-react";
 import { cancelTransaction } from "@/actions/transactionActions";
 import BaseModal from "@/components/modal/BaseModal";
+import { notifyLiveSync } from "@/lib/liveSync";
 
 interface CancelOrderButtonProps {
   orderId: string;
@@ -25,6 +26,8 @@ export default function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
     setIsSubmitting(false);
 
     if (result.success) {
+      notifyLiveSync("transactions");
+      notifyLiveSync("events");
       setIsModalOpen(false);
       router.refresh();
     } else {

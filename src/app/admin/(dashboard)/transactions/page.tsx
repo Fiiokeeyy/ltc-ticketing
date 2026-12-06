@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from "react";
+import { useLiveRefresh } from "@/lib/liveSync";
 import { useAdminLayout } from "../layout";
 import AdminHeroSection from "@/components/admin/AdminHeroSection";
 import MobileMenuButton from "@/components/admin/MobileMenuButton";
 import TransactionRow from "@/components/admin/TransactionRow";
+import ViewModeToggle, { AdminViewMode } from "@/components/admin/ViewModeToggle";
 import { Search, Filter } from "lucide-react";
 
 interface Transaction {
@@ -26,70 +28,83 @@ export default function AdminTransactionsPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [viewMode, setViewMode] = useState<AdminViewMode>("card");
   const [loading, setLoading] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  // Function to fetch transactions with useCallback
-  const fetchTransactions = useCallback(async () => {
+  const loadSilentTransactions = useCallback(async () => {
     try {
-      setLoading(true);
       const response = await fetch("/api/admin/transactions", {
-        cache: "no-store", // Prevent caching
+        cache: "no-store",
       });
-      
       const contentType = response.headers.get("content-type");
-      if (contentType && contentType.includes("application/json")) {
-        const data = await response.json();
-        
-        if (!response.ok) {
-          throw new Error(data.message || data.error || "Failed to fetch transactions");
-        }
-        
-        if (Array.isArray(data)) {
-          setTransactions(data);
-        } else {
-          console.error("Expected array but got:", data);
-          setTransactions([]);
-        }
-      } else {
-        const text = await response.text();
-        console.error("Received non-JSON response:", text.substring(0, 200));
-        throw new Error("Server returned an invalid response (not JSON)");
+      if (!contentType || !contentType.includes("application/json")) return;
+      const data = await response.json();
+      if (response.ok && Array.isArray(data)) {
+        setTransactions(data);
       }
     } catch (error) {
-      console.error("Error fetching transactions:", error);
-      setTransactions([]); // Pastikan state tetap array meskipun error
-    } finally {
-      setLoading(false);
+      console.error("Error refreshing transactions:", error);
     }
   }, []);
 
-  // Trigger refresh from child components
   const triggerRefresh = useCallback(() => {
+    void loadSilentTransactions();
     setRefreshTrigger((prev) => prev + 1);
-  }, []);
+  }, [loadSilentTransactions]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchTransactions();
-  }, [refreshTrigger, fetchTransactions]);
+    let active = true;
+    fetch("/api/admin/transactions", { cache: "no-store" })
+      .then(async (response) => {
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+          throw new Error("Server returned an invalid response (not JSON)");
+        }
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(
+            data.message || data.error || "Failed to fetch transactions",
+          );
+        }
+        if (active) {
+          setTransactions(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch((error) => {
+        console.error("Error fetching transactions:", error);
+        if (active) setTransactions([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  // Filter transactions based on search and status using useMemo
+    return () => {
+      active = false;
+    };
+  }, [refreshTrigger]);
+
+  useLiveRefresh({
+    onRefresh: () => void loadSilentTransactions(),
+    topics: ["transactions"],
+    intervalMs: 6000,
+    pauseWhenDialogOpen: true,
+  });
+
   const filteredTransactions = useMemo(() => {
     let filtered = transactions;
 
-    // Search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(
         (t) =>
           (t.customerName || "").toLowerCase().includes(query) ||
           (t.id || "").toLowerCase().includes(query) ||
-          (t.customerEmail || "").toLowerCase().includes(query),
+          (t.customerEmail || "").toLowerCase().includes(query) ||
+          (t.eventTitle || "").toLowerCase().includes(query),
       );
     }
 
-    // Status filter
     if (statusFilter !== "all") {
       filtered = filtered.filter((t) => t.status === statusFilter);
     }
@@ -98,112 +113,116 @@ export default function AdminTransactionsPage() {
   }, [searchQuery, statusFilter, transactions]);
 
   return (
-    <div>
-      {/* Hero Section */}
+    <div className="min-h-screen w-full">
       <AdminHeroSection
-        title="Kelola Transaksi Tiket"
-        description="Verifikasi pembayaran dan kelola pesanan tiket"
+        title="Kelola Tiket &amp; Transaksi"
+        description="Verifikasi bukti pembayaran dan pantau pesanan penonton secara real-time"
       />
 
-      {/* Mobile Menu Button - Fixed position */}
-      <div className="fixed right-4 top-4 z-50 lg:hidden">
+      <div className="fixed top-4 right-4 z-50 lg:hidden">
         <MobileMenuButton isOpen={isSidebarOpen} onClick={toggleSidebar} />
       </div>
 
-      {/* Content */}
-      <div className="space-y-6 p-4 md:p-8">
-        {/* Header & Filters - Removed redundant title since it's in hero */}
-        <div className="space-y-4">
-          {/* Search & Filter Bar */}
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            {/* Search Input */}
+      <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
+        {/* Crave-style Toolbar: Count + View Switcher + Search & Filter */}
+        <div className="neu-out space-y-4 rounded-3xl bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
+            <p className="font-sans text-xs font-semibold tabular-nums text-zinc-600 sm:text-sm">
+              Menampilkan{" "}
+              <span className="font-bold text-[#111827]">
+                {filteredTransactions.length}
+              </span>{" "}
+              dari{" "}
+              <span className="font-bold text-[#111827]">
+                {transactions.length}
+              </span>{" "}
+              transaksi
+            </p>
+            <ViewModeToggle value={viewMode} onChange={setViewMode} />
+          </div>
+
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="relative flex-1 md:max-w-md">
-              <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
-                type="text"
-                placeholder="Cari nama pembeli atau ID pesanan..."
+                type="search"
+                placeholder="Cari nama pembeli, ID pesanan, atau event..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 bg-white py-2 pl-10 pr-4 text-sm text-zinc-900 placeholder-zinc-500 transition-colors focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                className="neu-in w-full rounded-xl py-2.5 pr-4 pl-10 text-sm text-[#111827] placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400/50"
               />
             </div>
 
-            {/* Status Filter */}
-            <div className="flex items-center gap-2">
-              <Filter className="h-5 w-5 text-zinc-600" />
+            <div className="flex items-center gap-2.5">
+              <Filter className="h-4 w-4 text-zinc-500" />
               <select
                 aria-label="Filter status transaksi"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm text-zinc-900 transition-colors focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                className="neu-in min-h-[42px] rounded-xl px-4 py-2 text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-orange-400/50 sm:text-sm"
               >
                 <option value="all">Semua Status</option>
                 <option value="pending_payment">Menunggu Pembayaran</option>
-                <option value="pending_verification">
-                  Menunggu Verifikasi
-                </option>
+                <option value="pending_verification">Menunggu Verifikasi</option>
                 <option value="verified">Terverifikasi</option>
                 <option value="cancelled">Dibatalkan</option>
                 <option value="rejected">Ditolak</option>
               </select>
             </div>
           </div>
-
-          {/* Results Count */}
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-zinc-600">
-              Menampilkan{" "}
-              <span className="font-semibold text-zinc-900">
-                {filteredTransactions.length}
-              </span>{" "}
-              dari{" "}
-              <span className="font-semibold text-zinc-900">
-                {transactions.length}
-              </span>{" "}
-              transaksi
-            </p>
-          </div>
         </div>
 
-        {/* Transactions List */}
+        {/* Content Grid / Table */}
         {loading ? (
-          <div className="flex h-64 items-center justify-center">
+          <div className="flex h-64 items-center justify-center rounded-3xl bg-white/80">
             <div className="text-center">
-              <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-orange-500 border-t-transparent"></div>
-              <p className="mt-4 text-zinc-600">Memuat transaksi...</p>
+              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-orange-500 border-t-transparent" />
+              <p className="mt-4 text-sm font-medium text-zinc-600">
+                Memuat transaksi...
+              </p>
             </div>
           </div>
         ) : filteredTransactions.length === 0 ? (
-          <div className="flex h-64 items-center justify-center rounded-xl border-2 border-dashed border-zinc-300 bg-white">
+          <div className="flex h-64 items-center justify-center rounded-3xl border-2 border-dashed border-zinc-300 bg-white">
             <div className="text-center">
-              <p className="text-lg font-semibold text-zinc-900">
+              <p className="font-display text-lg font-bold text-[#111827]">
                 Tidak ada transaksi ditemukan
               </p>
-              <p className="mt-2 text-sm text-zinc-600">
-                Coba ubah filter atau kata kunci pencarian
+              <p className="mt-1.5 text-sm text-zinc-600">
+                Coba ubah filter status atau kata kunci pencarian.
               </p>
             </div>
           </div>
+        ) : viewMode === "card" ? (
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {filteredTransactions.map((transaction) => (
+              <TransactionRow
+                key={transaction.id}
+                transaction={transaction}
+                onVerifySuccess={triggerRefresh}
+                viewMode="card"
+              />
+            ))}
+          </div>
         ) : (
-          <div className="space-y-4">
-            {/* Desktop Table Header - Hidden on mobile */}
-            <div className="hidden rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 md:block">
-              <div className="grid grid-cols-12 gap-4 text-sm font-semibold text-zinc-700">
+          <div className="space-y-3">
+            <div className="hidden rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 md:block">
+              <div className="grid grid-cols-12 gap-4 text-xs font-bold tracking-wider text-zinc-500 uppercase">
                 <div className="col-span-2">ID Pesanan</div>
                 <div className="col-span-2">Nama Pembeli</div>
-                <div className="col-span-3">Kategori & Jumlah</div>
+                <div className="col-span-3">Pertunjukan &amp; Tiket</div>
                 <div className="col-span-2">Total</div>
                 <div className="col-span-2">Status</div>
                 <div className="col-span-1 text-center">Detail</div>
               </div>
             </div>
 
-            {/* Transaction Rows */}
             {filteredTransactions.map((transaction) => (
               <TransactionRow
                 key={transaction.id}
                 transaction={transaction}
                 onVerifySuccess={triggerRefresh}
+                viewMode="list"
               />
             ))}
           </div>

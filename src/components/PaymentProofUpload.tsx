@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Upload, CheckCircle, X, Loader2, FileText } from "lucide-react";
 import { uploadPaymentProof } from "@/actions/uploadActions";
 import SuccessModal from "@/components/modal/SuccessModal";
+import { notifyLiveSync } from "@/lib/liveSync";
 
 interface PaymentProofUploadProps {
   orderId: string;
@@ -79,6 +80,7 @@ export default function PaymentProofUpload({
       const result = await uploadPaymentProof(formData, orderId);
 
       if (result.success) {
+        notifyLiveSync("transactions");
         setShowSuccessModal(true);
         setTimeout(() => {
           router.push("/dashboard");
@@ -164,7 +166,7 @@ export default function PaymentProofUpload({
                 <p className="truncate text-sm font-bold text-[#111827]">
                   {file.name}
                 </p>
-                <p className="font-mono text-xs text-zinc-500">
+                <p className="font-sans text-xs tabular-nums text-zinc-500">
                   {(file.size / 1024).toFixed(1)} KB
                 </p>
               </div>

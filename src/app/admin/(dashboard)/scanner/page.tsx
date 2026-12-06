@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import AdminHeroSection from "@/components/admin/AdminHeroSection";
 import MobileMenuButtonWrapper from "@/components/admin/MobileMenuButtonWrapper";
+import { notifyLiveSync } from "@/lib/liveSync";
 
 // Lazy-load scanner to avoid SSR issues (requires browser camera API)
 const Scanner = dynamic(
@@ -36,6 +37,9 @@ export default function ScannerPage() {
     setScanResult(null);
     const result = await verifyTicket(trimmed);
     setScanResult(result);
+    if (result.success) {
+      notifyLiveSync("transactions");
+    }
     setIsProcessing(false);
   };
 
@@ -63,7 +67,7 @@ export default function ScannerPage() {
       <MobileMenuButtonWrapper />
 
       {/* Content */}
-      <div className="space-y-6 p-4 md:p-8 w-full max-w-full min-w-0">
+      <div className="w-full min-w-0 max-w-full space-y-6 p-4 sm:p-6 lg:p-8">
         <div className="grid gap-6 lg:grid-cols-2 w-full max-w-full min-w-0">
           
           {/* Left Column: Scanner */}

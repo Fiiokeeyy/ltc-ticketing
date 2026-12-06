@@ -2,6 +2,7 @@
 
 import { AlertCircle, Loader2, CheckCircle, Info } from "lucide-react";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -15,7 +16,6 @@ interface ConfirmModalProps {
   variant?: "danger" | "warning" | "success" | "info";
 }
 
-// Defined outside the component — not re-created on every render
 const VARIANT_CONFIG = {
   danger: {
     icon: <AlertCircle className="h-8 w-8 text-red-600" />,
@@ -28,14 +28,14 @@ const VARIANT_CONFIG = {
     btnConfirm: "bg-orange-500 hover:bg-orange-600 text-white",
   },
   success: {
-    icon: <CheckCircle className="h-8 w-8 text-green-500" />,
-    bgIcon: "bg-green-100",
-    btnConfirm: "bg-green-600 hover:bg-green-700 text-white",
+    icon: <CheckCircle className="h-8 w-8 text-emerald-600" />,
+    bgIcon: "bg-emerald-100",
+    btnConfirm: "bg-emerald-600 hover:bg-emerald-700 text-white",
   },
   info: {
-    icon: <Info className="h-8 w-8 text-blue-500" />,
-    bgIcon: "bg-blue-100",
-    btnConfirm: "bg-blue-600 hover:bg-blue-700 text-white",
+    icon: <Info className="h-8 w-8 text-[#111827]" />,
+    bgIcon: "bg-zinc-100",
+    btnConfirm: "bg-[#111827] hover:bg-zinc-800 text-white",
   },
 };
 
@@ -50,42 +50,52 @@ export default function ConfirmModal({
   isLoading = false,
   variant = "warning",
 }: ConfirmModalProps) {
-  // Prevent body scroll and close on Escape when modal is open
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !isLoading) onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [isOpen, isLoading, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
   const { icon, bgIcon, btnConfirm } = VARIANT_CONFIG[variant];
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[1100] flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      data-lenis-prevent
+      data-lenis-prevent-wheel
+      data-lenis-prevent-touch
+    >
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 bg-[#0b1324]/60 backdrop-blur-[3px] transition-opacity"
         onClick={() => !isLoading && onClose()}
+        aria-hidden="true"
       />
 
-      {/* Modal Card */}
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/80 bg-white p-6 shadow-2xl sm:p-7">
         <div className="mb-4 flex justify-center">
-          <div className={`flex h-16 w-16 items-center justify-center rounded-full ${bgIcon}`}>
+          <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${bgIcon}`}>
             {icon}
           </div>
         </div>
 
-        <h3 className="mb-2 text-center text-xl font-bold text-zinc-900">{title}</h3>
-        <p className="mb-6 text-center text-sm text-zinc-600">{description}</p>
+        <h3 className="font-display mb-2 text-center text-xl font-bold text-[#111827]">
+          {title}
+        </h3>
+        <p className="mb-6 text-center text-sm leading-relaxed text-zinc-600">
+          {description}
+        </p>
 
         <div className="flex gap-3">
           <button
@@ -93,7 +103,7 @@ export default function ConfirmModal({
             onClick={onClose}
             disabled={isLoading}
             aria-label={cancelText}
-            className="flex-1 cursor-pointer rounded-lg bg-zinc-100 px-4 py-3 font-semibold text-zinc-700 transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
+            className="neu-btn min-h-[44px] flex-1 cursor-pointer rounded-xl px-4 py-3 text-sm font-bold text-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {cancelText}
           </button>
@@ -101,12 +111,11 @@ export default function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            aria-label={confirmText}
-            className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${btnConfirm}`}
+            className={`flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${btnConfirm}`}
           >
             {isLoading ? (
               <>
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 Memproses...
               </>
             ) : (
@@ -115,6 +124,7 @@ export default function ConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

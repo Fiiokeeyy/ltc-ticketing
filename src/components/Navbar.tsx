@@ -183,11 +183,11 @@ export default function Navbar() {
         <nav
           className={`mx-auto transition-[max-width,border-radius,background-color,box-shadow,padding] duration-300 ease-out ${
             scrolled
-              ? "border-b border-zinc-200/80 bg-[#eef0f4] px-5 py-2.5 shadow-sm lg:max-w-6xl lg:rounded-2xl lg:border lg:border-white/90 lg:px-6 lg:shadow-[8px_8px_20px_rgba(15,23,42,0.1),-6px_-6px_16px_rgba(255,255,255,0.95)]"
+              ? "border-b border-zinc-200/80 bg-[#eef0f4] px-5 py-2.5 shadow-sm lg:max-w-[1360px] lg:rounded-2xl lg:border lg:border-white/90 lg:px-6 lg:shadow-[8px_8px_20px_rgba(15,23,42,0.1),-6px_-6px_16px_rgba(255,255,255,0.95)]"
               : "max-w-full rounded-none border-0 bg-white px-5 py-3 shadow-none sm:px-8 lg:px-12"
           }`}
         >
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4">
             {/* Logo */}
             <Link href="/" className="flex shrink-0 items-center gap-3">
               <Image
@@ -461,7 +461,7 @@ export default function Navbar() {
                         >
                           <span>{item.label}</span>
                           <span
-                            className={`font-mono text-xs font-bold ${
+                            className={`font-sans text-xs font-bold tabular-nums ${
                               isActive ? "text-orange-400" : "text-orange-500"
                             }`}
                           >

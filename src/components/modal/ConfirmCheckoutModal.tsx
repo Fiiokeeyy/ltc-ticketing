@@ -131,7 +131,7 @@ export default function ConfirmCheckoutModal({
             <span className="text-sm font-bold text-[#111827]">
               Total Tagihan
             </span>
-            <span className="font-mono text-lg font-extrabold text-orange-600">
+            <span className="font-sans text-lg font-extrabold tabular-nums text-orange-600">
               Rp {total.toLocaleString("id-ID")}
             </span>
           </div>

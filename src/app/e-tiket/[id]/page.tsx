@@ -5,7 +5,10 @@ import { AlertTriangle } from "lucide-react";
 import { db } from "@/db";
 import { ticketScans } from "@/db/schema";
 import ETicketCard from "@/components/ETicketCard";
+import LiveSync from "@/components/LiveSync";
 import { getTransactionById } from "@/actions/transactionActions";
+
+export const dynamic = "force-dynamic";
 
 interface ETicketPageProps {
   params: Promise<{ id: string }>;
@@ -73,7 +76,8 @@ export default async function ETicketPage({ params }: ETicketPageProps) {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] py-10 print:bg-white print:py-0">
-      <div className="mx-auto max-w-4xl px-4">
+      <LiveSync topics={["transactions"]} intervalMs={6000} />
+      <div className="mx-auto max-w-5xl px-4">
         <ETicketCard
           orderId={transaction.id}
           customerName={transaction.customerName}

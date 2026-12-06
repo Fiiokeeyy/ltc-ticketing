@@ -1,12 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Trash2, Loader2 } from "lucide-react";
 import { deleteEvent } from "@/actions/eventActions";
 import ConfirmModal from "@/components/modal/ConfirmModal";
 import AlertModal from "@/components/modal/AlertModal";
+import { notifyLiveSync } from "@/lib/liveSync";
 
 export default function DeleteEventButton({ id }: { id: string }) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -17,7 +20,10 @@ export default function DeleteEventButton({ id }: { id: string }) {
       setIsOpen(false);
       if (!result.success) {
         setErrorMsg(result.error || "Gagal menghapus pertunjukan.");
+        return;
       }
+      notifyLiveSync("events");
+      router.refresh();
     });
   };
 

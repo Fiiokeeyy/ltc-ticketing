@@ -57,7 +57,7 @@ export default function TeamSection() {
       id="tim-pengembang"
       className="scroll-mt-24 bg-[#f8fafc] py-20 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl px-6 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
         <FadeIn direction="up" className="text-center">
           <PencilAnnotation text="Di Balik Layar Platform" accent="Tim LTC" />
           <h2 className="font-display mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl">

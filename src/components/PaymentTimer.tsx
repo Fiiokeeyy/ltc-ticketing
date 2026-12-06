@@ -48,7 +48,7 @@ export default function PaymentTimer({ expiryTime }: PaymentTimerProps) {
 
   return (
     <p
-      className={`font-mono text-2xl font-bold ${
+      className={`font-sans text-2xl font-bold tabular-nums ${
         isExpiringSoon() ? "text-red-600" : "text-orange-500"
       }`}
     >

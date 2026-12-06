@@ -93,7 +93,7 @@ export default function TestimonialSlider({ testimonials }: Props) {
               />
             ))}
           </div>
-          <span className="font-mono text-xs font-bold text-zinc-500">
+          <span className="font-sans text-xs font-bold tabular-nums text-zinc-500">
             {String(activeIndex + 1).padStart(2, "0")} /{" "}
             {String(items.length).padStart(2, "0")}
           </span>

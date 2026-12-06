@@ -25,7 +25,7 @@ export default function PageHero({
   maxWidth = "3xl",
   size = "default",
 }: PageHeroProps) {
-  const containerMaxWidth = maxWidth === "4xl" ? "max-w-4xl" : "max-w-3xl";
+  const containerMaxWidth = maxWidth === "4xl" ? "max-w-5xl" : "max-w-4xl";
 
   return (
     <section
@@ -64,7 +64,7 @@ export default function PageHero({
         </svg>
       </ParallaxLayer>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+      <div className="relative z-10 mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
         <div className={`mx-auto ${containerMaxWidth} text-center`}>
           {pencilNote ? (
             <FadeIn direction="down" className="mb-5">

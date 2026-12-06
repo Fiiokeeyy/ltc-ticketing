@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Loader2, Pencil, Trash2, AlertCircle } from "lucide-react";
 import { addEvent, updateEvent } from "@/actions/eventActions";
 import BaseModal from "@/components/modal/BaseModal";
+import { notifyLiveSync } from "@/lib/liveSync";
 import { uploadPosterImage } from "@/actions/uploadActions";
 import Image from "next/image";
 
@@ -139,6 +140,7 @@ export default function AddEventModal({
 
       if (result.success) {
         handleClose();
+        notifyLiveSync("events");
         router.refresh();
       } else {
         setErrorMsg(result.error || "Gagal menyimpan pertunjukan.");

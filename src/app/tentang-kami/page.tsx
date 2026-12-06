@@ -42,7 +42,7 @@ export default function TentangKamiPage() {
         description="Rumah bagi pertunjukan seni teater yang menghidupkan cerita, ruang apresiasi penonton, dan inovasi layanan tiket digital."
       />
 
-      <div className="mx-auto max-w-6xl space-y-14 px-6 pb-24 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-[1400px] space-y-14 px-4 pb-24 sm:px-6 lg:px-10">
         <FadeIn direction="up">
           <Interactive3DCard maxTilt={4}>
             <div className="neu-elevated grid gap-8 rounded-3xl p-8 sm:p-10 lg:grid-cols-12">
@@ -65,7 +65,7 @@ export default function TentangKamiPage() {
 
               <div className="grid grid-cols-2 gap-4 lg:col-span-5">
                 <div className="neu-in rounded-2xl p-5 text-center">
-                  <p className="font-mono text-3xl font-bold text-orange-600">
+                  <p className="font-sans text-3xl font-bold tabular-nums text-orange-600">
                     50+
                   </p>
                   <p className="mt-1 text-xs font-semibold text-zinc-600">
@@ -73,7 +73,7 @@ export default function TentangKamiPage() {
                   </p>
                 </div>
                 <div className="neu-in rounded-2xl p-5 text-center">
-                  <p className="font-mono text-3xl font-bold text-zinc-900">
+                  <p className="font-sans text-3xl font-bold tabular-nums text-zinc-900">
                     100%
                   </p>
                   <p className="mt-1 text-xs font-semibold text-zinc-600">

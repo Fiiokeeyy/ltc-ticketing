@@ -20,10 +20,12 @@ export default function LayoutWrapper({ children }: LayoutWrapperProps) {
     pathname === "/lupa-password" ||
     pathname === "/reset-password";
 
+  const hideNavbarOnly = pathname.startsWith("/dashboard");
+
   if (hideChrome) {
     return (
       <MotionConfig reducedMotion="user">
-        {children}
+        <LenisProvider>{children}</LenisProvider>
       </MotionConfig>
     );
   }
@@ -31,10 +33,12 @@ export default function LayoutWrapper({ children }: LayoutWrapperProps) {
   return (
     <MotionConfig reducedMotion="user">
       <LenisProvider>
-        <div className="print:hidden">
-          <Navbar />
-          <div className="h-[64px]" aria-hidden="true" />
-        </div>
+        {!hideNavbarOnly && (
+          <div className="print:hidden">
+            <Navbar />
+            <div className="h-[64px]" aria-hidden="true" />
+          </div>
+        )}
         {children}
         <div className="print:hidden">
           <Footer />

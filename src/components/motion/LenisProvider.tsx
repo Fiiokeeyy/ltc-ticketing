@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 
 export default function LenisProvider({
@@ -9,11 +8,7 @@ export default function LenisProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-
   useEffect(() => {
-    if (pathname.startsWith("/admin")) return;
-
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -38,7 +33,7 @@ export default function LenisProvider({
       cancelAnimationFrame(rafId);
       lenis.destroy();
     };
-  }, [pathname]);
+  }, []);
 
   return <>{children}</>;
 }

@@ -6,6 +6,7 @@ import { Archive, ArchiveRestore, Loader2 } from "lucide-react";
 import { toggleArchiveEvent } from "@/actions/eventActions";
 import ConfirmModal from "@/components/modal/ConfirmModal";
 import AlertModal from "@/components/modal/AlertModal";
+import { notifyLiveSync } from "@/lib/liveSync";
 
 interface ArchiveEventButtonProps {
   id: string;
@@ -33,6 +34,7 @@ export default function ArchiveEventButton({
         setErrorMsg(result.error || "Gagal memperbarui status arsip.");
         return;
       }
+      notifyLiveSync("events");
       router.refresh();
     });
   };

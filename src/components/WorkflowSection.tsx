@@ -1,46 +1,53 @@
 "use client";
 
-import { FadeIn, HighlighterWipe } from "@/components/motion/MotionPrimitives";
+import { UserCheck, Ticket, QrCode } from "lucide-react";
 import {
-  PencilAnnotation,
-  Tile3DAccount,
-  Tile3DTicket,
-  Tile3DQrPass,
-} from "@/components/Theater3DIcons";
+  FadeIn,
+  HighlighterWipe,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
+import { PencilAnnotation } from "@/components/Theater3DIcons";
+
+const STEPS = [
+  {
+    num: "01",
+    badgeLabel: "LANGKAH PERTAMA",
+    eyebrow: "AUTENTIKASI & PROFIL OTOMATIS",
+    title: "Masuk Akun Penonton",
+    description:
+      "Daftar atau masuk menggunakan email dan kata sandi Anda untuk membuka akses pemesanan dan Dashboard Penonton.",
+    icon: UserCheck,
+  },
+  {
+    num: "02",
+    badgeLabel: "LANGKAH KEDUA",
+    eyebrow: "KUOTA REAL-TIME 24 JAM",
+    title: "Pilih Pertunjukan & Bayar",
+    description:
+      "Pilih jadwal pementasan dan kategori kursi, lalu unggah bukti transfer atau QRIS sebelum batas waktu 24 jam berakhir.",
+    icon: Ticket,
+  },
+  {
+    num: "03",
+    badgeLabel: "LANGKAH KETIGA",
+    eyebrow: "VERIFIKASI & CHECK-IN GATE",
+    title: "Akses E-Tiket QR",
+    description:
+      "Setelah pembayaran diverifikasi admin, E-Tiket QR aktif otomatis di Dashboard Anda untuk dipindai sekali di pintu teater.",
+    icon: QrCode,
+  },
+];
 
 export default function WorkflowSection() {
-  const steps = [
-    {
-      num: "01",
-      Tile: Tile3DAccount,
-      title: "Masuk Akun Penonton",
-      subtitle: "Autentikasi & Profil Otomatis",
-      description:
-        "Daftar atau masuk menggunakan email dan kata sandi Anda untuk membuka akses pemesanan dan Dashboard Penonton.",
-    },
-    {
-      num: "02",
-      Tile: Tile3DTicket,
-      title: "Pilih Pertunjukan & Bayar",
-      subtitle: "Kuota Real-Time 24 Jam",
-      description:
-        "Pilih jadwal pementasan dan kategori kursi, lalu unggah bukti transfer atau QRIS sebelum batas waktu 24 jam berakhir.",
-    },
-    {
-      num: "03",
-      Tile: Tile3DQrPass,
-      title: "Akses E-Tiket QR",
-      subtitle: "Verifikasi & Check-in Gate",
-      description:
-        "Setelah pembayaran diverifikasi admin, E-Tiket QR aktif otomatis di Dashboard Anda untuk dipindai sekali di pintu teater.",
-    },
-  ];
-
   return (
-    <section id="alur-pesan" className="scroll-mt-24 bg-[#f8fafc] py-20 sm:py-24">
-      <div className="mx-auto max-w-6xl px-6 sm:px-8 lg:px-12">
+    <section
+      id="alur-pesan"
+      className="scroll-mt-24 bg-[#eef1f6] py-20 sm:py-24"
+    >
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
         <FadeIn direction="up" className="text-center">
-          <PencilAnnotation text="Tiga Langkah Terarah" accent="Mudah & Cepat" />
+          <PencilAnnotation text="Proses Pemesanan Ringkas" accent="3 Langkah" />
           <h2 className="font-display mt-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl lg:text-5xl">
             Bagaimana Cara <HighlighterWipe>Pesannya?</HighlighterWipe>
           </h2>
@@ -50,104 +57,73 @@ export default function WorkflowSection() {
           </p>
         </FadeIn>
 
-        {/* DESKTOP BRANCHING HORIZONTAL TIMELINE FLOW (md+) — Zero Card Boxes */}
-        <div className="relative mt-16 hidden md:block">
-          {/* Continuous Horizontal Connecting Rail */}
-          <div
-            className="pointer-events-none absolute top-[52px] right-[16%] left-[16%] h-0.5 bg-zinc-200"
-            aria-hidden="true"
-          >
-            <div className="h-full w-1/2 bg-orange-400" />
+        {/* Solid Architectural Bracket + 3 Uniform Neomorphic Steps */}
+        <div className="relative mt-14">
+          {/* Desktop Orthogonal Solid Connector */}
+          <div className="pointer-events-none hidden md:block" aria-hidden="true">
+            <div className="relative mx-auto h-9 w-full">
+              {/* Top Center Stem */}
+              <div className="absolute top-0 left-1/2 h-4 w-[2px] -translate-x-1/2 bg-[#f97316]" />
+              {/* Horizontal Solid Rail */}
+              <div className="absolute top-4 right-[16.666%] left-[16.666%] h-[2px] rounded-full bg-[#f97316]" />
+              {/* 3 Solid Vertical Drops */}
+              <div className="absolute top-4 left-[16.666%] h-5 w-[2px] -translate-x-1/2 bg-[#f97316]" />
+              <div className="absolute top-4 left-1/2 h-5 w-[2px] -translate-x-1/2 bg-[#f97316]" />
+              <div className="absolute top-4 right-[16.666%] h-5 w-[2px] translate-x-1/2 bg-[#f97316]" />
+              {/* Solid Center Node */}
+              <span className="absolute top-[13px] left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full border-2 border-white bg-[#111827]" />
+            </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-10">
-            {steps.map((step, index) => {
-              const Tile = step.Tile;
+          <StaggerContainer className="grid gap-10 md:grid-cols-3 md:gap-8 lg:gap-12">
+            {STEPS.map((step, idx) => {
+              const Icon = step.icon;
+
               return (
-                <FadeIn key={step.num} delay={index * 90} direction="up">
-                  <div className="relative flex flex-col items-center text-center">
-                    {/* Track Node & 3D Emblem */}
-                    <div className="relative z-10 flex flex-col items-center">
-                      <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-[#f8fafc] px-3 py-1 shadow-xs">
-                        <span className="h-2 w-2 rounded-full bg-orange-500" />
-                        <span className="font-mono text-xs font-bold tracking-wider text-[#111827]">
-                          LANGKAH {step.num}
-                        </span>
-                      </div>
+                <StaggerItem
+                  key={step.num}
+                  className="relative flex flex-col items-center text-center"
+                >
+                  {/* Mobile vertical solid line connector */}
+                  {idx < STEPS.length - 1 && (
+                    <div
+                      aria-hidden="true"
+                      className="absolute top-20 -bottom-10 left-1/2 w-[2px] -translate-x-1/2 bg-orange-300 md:hidden"
+                    />
+                  )}
 
-                      {/* Vertical Stem Line into Emblem */}
-                      <div
-                        className="h-5 w-0.5 bg-orange-300"
-                        aria-hidden="true"
-                      />
-
-                      <div className="relative">
-                        <Tile />
-                      </div>
+                  {/* Solid White Neomorphic Step Pill Header (Non-Interactive Display) */}
+                  <div className="neu-out relative z-10 flex w-full max-w-[330px] items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <span className="font-sans flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f97316] text-sm font-extrabold tabular-nums text-white shadow-[0_6px_14px_rgba(249,115,22,0.35)]">
+                        {step.num}
+                      </span>
+                      <span className="font-sans text-[11px] font-extrabold tracking-wider text-[#111827] uppercase">
+                        {step.badgeLabel}
+                      </span>
                     </div>
 
-                    {/* Flowing Copy Directly on Stage Surface */}
-                    <div className="mt-6 max-w-xs space-y-2">
-                      <p className="text-[11px] font-bold tracking-wider text-orange-600 uppercase">
-                        {step.subtitle}
-                      </p>
-                      <h3 className="font-display text-xl font-bold text-[#111827]">
-                        {step.title}
-                      </h3>
-                      <p className="text-sm leading-relaxed text-zinc-600">
-                        {step.description}
-                      </p>
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#111827] text-white">
+                      <Icon className="h-4 w-4" strokeWidth={2.2} />
                     </div>
                   </div>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
 
-        {/* MOBILE VERTICAL SPINE TREE FLOW (< md) — Zero Card Boxes */}
-        <div className="relative mt-12 pl-4 md:hidden">
-          {/* Vertical Root Spine Line */}
-          <div
-            className="pointer-events-none absolute top-4 bottom-8 left-[31px] w-0.5 bg-zinc-200"
-            aria-hidden="true"
-          />
-
-          <div className="space-y-10">
-            {steps.map((step, index) => {
-              const Tile = step.Tile;
-              return (
-                <FadeIn key={step.num} delay={index * 70} direction="up">
-                  <div className="relative flex items-start gap-5">
-                    {/* Spine Node Circle */}
-                    <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-orange-500 bg-white font-mono text-xs font-extrabold text-[#111827] shadow-sm">
-                      {step.num}
-                    </div>
-
-                    {/* Branch Content */}
-                    <div className="flex-1 pt-0.5">
-                      <div className="mb-3 flex items-center gap-3">
-                        <div className="scale-90 origin-left">
-                          <Tile />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-bold tracking-wider text-orange-600 uppercase">
-                            {step.subtitle}
-                          </p>
-                          <h3 className="font-display text-lg font-bold text-[#111827]">
-                            {step.title}
-                          </h3>
-                        </div>
-                      </div>
-                      <p className="border-l-2 border-orange-200 pl-3.5 text-sm leading-relaxed text-zinc-600">
-                        {step.description}
-                      </p>
-                    </div>
+                  {/* Clean Open Editorial Copy (Default Text Cursor, Zero Fake Pointer) */}
+                  <div className="mt-6 max-w-sm px-2">
+                    <p className="text-[11px] font-bold tracking-wider text-orange-600 uppercase">
+                      {step.eyebrow}
+                    </p>
+                    <h3 className="font-display mt-1.5 text-xl font-bold text-[#111827] sm:text-2xl">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2.5 text-sm leading-relaxed text-zinc-600">
+                      {step.description}
+                    </p>
                   </div>
-                </FadeIn>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerContainer>
         </div>
       </div>
     </section>

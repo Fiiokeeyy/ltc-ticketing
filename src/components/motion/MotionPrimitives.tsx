@@ -185,22 +185,34 @@ export function HighlighterWipe({
  */
 export function CountingNumber({
   value,
+  prefix = "",
   suffix = "",
   decimals = 0,
-  durationMs = 900,
+  formatId = false,
+  durationMs = 850,
 }: {
   value: number;
+  prefix?: string;
   suffix?: string;
   decimals?: number;
+  formatId?: boolean;
   durationMs?: number;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: true, amount: 0.4 });
+  const isInView = useInView(ref, { once: true, amount: 0.25 });
   const shouldReduceMotion = useReducedMotion();
   const [display, setDisplay] = useState(value);
+  const currentDisplayRef = useRef(0);
 
   useEffect(() => {
-    if (!isInView || shouldReduceMotion) return;
+    if (!isInView || shouldReduceMotion) {
+      currentDisplayRef.current = value;
+      return;
+    }
+
+    const fromValue = currentDisplayRef.current;
+    const delta = value - fromValue;
+    if (delta === 0) return;
 
     let rafId = 0;
     const start = performance.now();
@@ -208,10 +220,13 @@ export function CountingNumber({
     const step = (now: number) => {
       const progress = Math.min((now - start) / durationMs, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(value * eased);
+      const nextVal = fromValue + delta * eased;
+      currentDisplayRef.current = nextVal;
+      setDisplay(nextVal);
       if (progress < 1) {
         rafId = requestAnimationFrame(step);
       } else {
+        currentDisplayRef.current = value;
         setDisplay(value);
       }
     };
@@ -221,10 +236,17 @@ export function CountingNumber({
   }, [isInView, value, durationMs, shouldReduceMotion]);
 
   const shownValue = shouldReduceMotion ? value : display;
+  const formatted =
+    decimals > 0
+      ? shownValue.toFixed(decimals)
+      : formatId
+        ? Math.round(shownValue).toLocaleString("id-ID")
+        : String(Math.round(shownValue));
 
   return (
-    <span ref={ref} className="font-mono tabular-nums">
-      {decimals > 0 ? shownValue.toFixed(decimals) : Math.round(shownValue)}
+    <span ref={ref} className="font-sans tabular-nums">
+      {prefix}
+      {formatted}
       {suffix}
     </span>
   );

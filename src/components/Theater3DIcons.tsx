@@ -1,201 +1,174 @@
+import {
+  ShieldCheck,
+  CalendarDays,
+  CreditCard,
+  MailCheck,
+  QrCode,
+  ScanLine,
+  ArrowRight,
+  Check,
+  Ticket,
+} from "lucide-react";
+
 /**
- * Standalone Isometric 3D Decorative Icons (NO outer cover card, Solid Colors Only, Zero Gradients).
- * Crafted with multi-plane 3D extrusions, specular edges, and soft floor shadow.
+ * Multi-layered HTML/CSS + Vector 3D Isometric Decorative Tiles
+ * Inspired by tactile physical UI tiles: extruded back plates, specular top highlights,
+ * crisp surface depth, and floating corner status seals in LTC Indonesia's palette.
  */
 
 export function Tile3DAccount() {
   return (
-    <div className="relative flex h-24 w-24 items-center justify-center">
-      <svg
-        viewBox="0 0 88 88"
-        className="h-24 w-24 drop-shadow-[0_14px_16px_rgba(15,23,42,0.16)]"
-        aria-hidden="true"
-      >
-        {/* 3D Extruded Back Slab */}
-        <path d="M22 16h44a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8H22l-6-5V21l6-5z" fill="#334155" />
-        {/* 3D Right & Bottom Thickness */}
-        <path d="M62 12l8 5v44l-8 5V12z" fill="#0f172a" />
-        {/* Main Front Card */}
-        <rect x="14" y="12" width="48" height="50" rx="10" fill="#1e293b" />
-        {/* Specular Top Edge */}
-        <rect x="18" y="15" width="40" height="4" rx="2" fill="#475569" />
-        {/* 3D Avatar */}
-        <circle cx="38" cy="30" r="8" fill="#cbd5e1" />
-        <circle cx="37" cy="29" r="8" fill="#ffffff" />
-        <path d="M24 50c0-7.2 6.2-11.5 14-11.5S52 42.8 52 50" fill="#ffffff" />
-        {/* Floating 3D Orange Orb */}
-        <circle cx="62" cy="61" r="13" fill="#9a3412" />
-        <circle cx="59" cy="58" r="13" fill="#f97316" />
-        <path
-          d="M54 58h10m-4-4 4 4-4 4"
-          stroke="#ffffff"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      </svg>
+    <div className="group/tile relative flex h-20 w-20 items-center justify-center" aria-hidden="true">
+      <div className="absolute h-14 w-14 translate-x-1.5 translate-y-1.5 rotate-6 rounded-2xl bg-slate-200/90 shadow-inner" />
+      <div className="relative flex h-14 w-14 -rotate-3 items-center justify-center rounded-2xl border border-white/20 bg-[#111827] shadow-[0_12px_20px_-6px_rgba(17,24,39,0.45)] transition-transform duration-300 group-hover/tile:rotate-0 group-hover/tile:-translate-y-0.5">
+        <div className="absolute inset-x-1.5 top-1 h-1 rounded-full bg-white/15" />
+        <ShieldCheck className="h-6 w-6 text-white" strokeWidth={2.1} />
+      </div>
+      <div className="absolute right-1.5 bottom-1.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#f97316] text-white shadow-[0_6px_12px_rgba(249,115,22,0.4)]">
+        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.6} />
+      </div>
     </div>
   );
 }
 
 export function Tile3DTicket() {
   return (
-    <div className="relative flex h-24 w-24 items-center justify-center">
-      <svg
-        viewBox="0 0 88 88"
-        className="h-24 w-24 drop-shadow-[0_14px_16px_rgba(15,23,42,0.16)]"
-        aria-hidden="true"
-      >
-        {/* 3D Ticket Stack Layers */}
-        <rect x="20" y="27" width="54" height="38" rx="9" fill="#9a3412" />
-        <rect x="16" y="23" width="54" height="38" rx="9" fill="#fb923c" />
-        {/* Main Front Ticket */}
-        <rect
-          x="11"
-          y="18"
-          width="54"
-          height="38"
-          rx="9"
-          fill="#ffffff"
-          stroke="#111827"
-          strokeWidth="2.6"
-        />
-        {/* Left Orange Stub */}
-        <rect x="11" y="18" width="17" height="38" rx="6" fill="#f97316" />
-        <line x1="28" y1="22" x2="28" y2="52" stroke="#111827" strokeWidth="2" strokeDasharray="3 3" />
-        <line x1="35" y1="30" x2="57" y2="30" stroke="#111827" strokeWidth="3.2" strokeLinecap="round" />
-        <line x1="35" y1="39" x2="51" y2="39" stroke="#94a3b8" strokeWidth="3" strokeLinecap="round" />
-        {/* 3D Floating Dark Check Orb */}
-        <circle cx="64" cy="59" r="12" fill="#020617" />
-        <circle cx="61" cy="56" r="12" fill="#1e293b" />
-        <path d="M56 56l3.2 3.2 5.8-5.8" stroke="#f97316" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      </svg>
+    <div className="group/tile relative flex h-20 w-20 items-center justify-center" aria-hidden="true">
+      <div className="absolute h-12 w-15 translate-x-1.5 translate-y-1.5 rotate-6 rounded-2xl bg-[#c2410c]" />
+      <div className="relative flex h-12 w-15 -rotate-3 items-center overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_12px_20px_-6px_rgba(15,23,42,0.2)] transition-transform duration-300 group-hover/tile:rotate-0">
+        <div className="flex h-full w-5 items-center justify-center bg-[#f97316] text-white">
+          <Ticket className="h-3.5 w-3.5" strokeWidth={2.3} />
+        </div>
+        <div className="flex flex-1 flex-col gap-1.5 px-2">
+          <span className="h-1.5 w-6 rounded-full bg-[#111827]" />
+          <span className="h-1.5 w-4 rounded-full bg-zinc-300" />
+        </div>
+      </div>
+      <div className="absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#111827] text-orange-400 shadow-md">
+        <Check className="h-3.5 w-3.5" strokeWidth={2.8} />
+      </div>
     </div>
   );
 }
 
 export function Tile3DQrPass() {
   return (
-    <div className="relative flex h-24 w-24 items-center justify-center">
-      <svg
-        viewBox="0 0 88 88"
-        className="h-24 w-24 drop-shadow-[0_14px_16px_rgba(15,23,42,0.16)]"
-        aria-hidden="true"
-      >
-        {/* 3D Extruded Pass Depth */}
-        <rect x="20" y="20" width="52" height="52" rx="13" fill="#0f172a" />
-        <rect x="16" y="16" width="52" height="52" rx="13" fill="#1e293b" />
-        <rect x="12" y="12" width="52" height="52" rx="13" fill="#111827" />
-        {/* QR Matrix */}
-        <rect x="21" y="21" width="13" height="13" rx="3" fill="#ffffff" />
-        <rect x="41" y="21" width="13" height="13" rx="3" fill="#ffffff" />
-        <rect x="21" y="41" width="13" height="13" rx="3" fill="#ffffff" />
-        <rect x="41" y="41" width="13" height="13" rx="3" fill="#f97316" />
-        {/* 3D Floating Seal */}
-        <circle cx="65" cy="63" r="12" fill="#9a3412" />
-        <circle cx="62" cy="60" r="12" fill="#f97316" />
-        <path d="M57 60l3.2 3.2 5.8-5.8" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      </svg>
+    <div className="group/tile relative flex h-20 w-20 items-center justify-center" aria-hidden="true">
+      <div className="absolute h-14 w-14 translate-x-1.5 translate-y-1.5 rotate-6 rounded-2xl bg-slate-300/80" />
+      <div className="relative flex h-14 w-14 -rotate-3 items-center justify-center rounded-2xl border border-white/15 bg-[#111827] shadow-[0_12px_20px_-6px_rgba(17,24,39,0.45)] transition-transform duration-300 group-hover/tile:rotate-0">
+        <QrCode className="h-6 w-6 text-white" strokeWidth={2.1} />
+      </div>
+      <div className="absolute right-1.5 bottom-1.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#f97316] text-white shadow-[0_6px_12px_rgba(249,115,22,0.4)]">
+        <Check className="h-3.5 w-3.5" strokeWidth={2.8} />
+      </div>
     </div>
   );
 }
 
 export function Tile3DShield() {
   return (
-    <svg
-      viewBox="0 0 60 60"
-      className="h-14 w-14 drop-shadow-[0_10px_12px_rgba(15,23,42,0.16)]"
-      aria-hidden="true"
-    >
-      <path d="M33 9l18 6.5v14c0 12-7.5 22-18 25-10.5-3-18-13-18-25v-14L33 9z" fill="#334155" />
-      <path d="M29 6l18 6.5v14c0 12-7.5 22-18 25-10.5-3-18-13-18-25v-14L29 6z" fill="#111827" />
-      <path d="M29 11l13 4.6v11c0 9-5.2 16.5-13 19.2V11z" fill="#f97316" />
-      <path d="M22 28l4.5 4.5L37 22" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </svg>
+    <div className="relative flex h-16 w-16 items-center justify-center" aria-hidden="true">
+      {/* Extruded Back Plate */}
+      <div className="absolute h-12 w-12 translate-x-1.5 translate-y-1.5 rotate-6 rounded-2xl bg-[#111827] shadow-sm transition-transform duration-300 group-hover:rotate-12" />
+      {/* Foreground Tactile Glass Tile */}
+      <div className="relative flex h-12 w-12 -rotate-3 items-center justify-center rounded-2xl border border-orange-300/60 bg-[#f97316] text-white shadow-[0_10px_20px_-5px_rgba(249,115,22,0.48),inset_0_1px_1px_rgba(255,255,255,0.45)] transition-transform duration-300 group-hover:rotate-0 group-hover:-translate-y-0.5">
+        <div className="pointer-events-none absolute inset-x-2 top-1 h-1 rounded-full bg-white/30" />
+        <ShieldCheck className="h-6 w-6" strokeWidth={2.2} />
+      </div>
+      {/* Floating Micro Seal */}
+      <span className="absolute right-0.5 bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#111827] text-orange-400 shadow-sm">
+        <Check className="h-2.5 w-2.5" strokeWidth={3} />
+      </span>
+    </div>
   );
 }
 
 export function Tile3DCalendar() {
   return (
-    <svg
-      viewBox="0 0 60 60"
-      className="h-14 w-14 drop-shadow-[0_10px_12px_rgba(15,23,42,0.16)]"
-      aria-hidden="true"
-    >
-      <rect x="13" y="15" width="40" height="36" rx="8" fill="#94a3b8" />
-      <rect x="8" y="10" width="40" height="36" rx="8" fill="#ffffff" stroke="#111827" strokeWidth="2.4" />
-      <rect x="8" y="10" width="40" height="12" rx="6" fill="#f97316" />
-      <rect x="14" y="28" width="8" height="8" rx="2" fill="#111827" />
-      <rect x="25" y="28" width="8" height="8" rx="2" fill="#cbd5e1" />
-      <rect x="36" y="28" width="6" height="8" rx="2" fill="#cbd5e1" />
-    </svg>
+    <div className="relative flex h-16 w-16 items-center justify-center" aria-hidden="true">
+      {/* Rear Depth Slab */}
+      <div className="absolute h-12 w-12 translate-x-1.5 translate-y-1.5 rotate-6 rounded-2xl bg-slate-200 transition-transform duration-300 group-hover:rotate-12" />
+      {/* Front White Calendar Cube */}
+      <div className="relative flex h-12 w-12 -rotate-3 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_10px_18px_-5px_rgba(15,23,42,0.18)] transition-transform duration-300 group-hover:rotate-0 group-hover:-translate-y-0.5">
+        <div className="flex h-3.5 w-full items-center justify-center gap-2 bg-[#f97316]">
+          <span className="h-1 w-1 rounded-full bg-white/90" />
+          <span className="h-1 w-1 rounded-full bg-white/90" />
+        </div>
+        <div className="flex flex-1 items-center justify-center text-[#111827]">
+          <CalendarDays className="h-5 w-5" strokeWidth={2.1} />
+        </div>
+      </div>
+      {/* Live Pulse Dot */}
+      <span className="absolute right-0.5 bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#111827] shadow-sm">
+        <span className="h-2 w-2 rounded-full bg-[#f97316]" />
+      </span>
+    </div>
   );
 }
 
 export function Tile3DPayment() {
   return (
-    <svg
-      viewBox="0 0 60 60"
-      className="h-14 w-14 drop-shadow-[0_10px_12px_rgba(15,23,42,0.16)]"
-      aria-hidden="true"
-    >
-      <rect x="13" y="18" width="40" height="28" rx="7" fill="#334155" />
-      <rect x="8" y="13" width="40" height="28" rx="7" fill="#111827" />
-      <rect x="8" y="20" width="40" height="6" fill="#f97316" />
-      <rect x="14" y="30" width="12" height="5" rx="2" fill="#ffffff" />
-      <circle cx="39" cy="33" r="4" fill="#f97316" />
-    </svg>
+    <div className="relative flex h-16 w-16 items-center justify-center" aria-hidden="true">
+      {/* Back Orange Card */}
+      <div className="absolute h-11 w-13 translate-x-1.5 translate-y-1.5 rotate-8 rounded-2xl bg-[#f97316] transition-transform duration-300 group-hover:rotate-12" />
+      {/* Front Obsidian Card */}
+      <div className="relative flex h-11 w-13 -rotate-3 flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#111827] p-2 text-white shadow-[0_10px_20px_-5px_rgba(17,24,39,0.42),inset_0_1px_1px_rgba(255,255,255,0.2)] transition-transform duration-300 group-hover:rotate-0 group-hover:-translate-y-0.5">
+        <div className="flex items-center justify-between">
+          <span className="h-2 w-3.5 rounded-sm bg-orange-400" />
+          <CreditCard className="h-3.5 w-3.5 text-zinc-300" strokeWidth={2} />
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="h-1 w-4 rounded-full bg-white/40" />
+          <span className="h-1 w-2 rounded-full bg-orange-500" />
+        </div>
+      </div>
+    </div>
   );
 }
 
 export function Tile3DMailVerify() {
   return (
-    <svg
-      viewBox="0 0 60 60"
-      className="h-14 w-14 drop-shadow-[0_10px_12px_rgba(15,23,42,0.16)]"
-      aria-hidden="true"
-    >
-      <rect x="13" y="17" width="40" height="30" rx="7" fill="#9a3412" />
-      <rect x="8" y="12" width="40" height="30" rx="7" fill="#f97316" />
-      <path d="M10 15l18 13L46 15" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="46" cy="41" r="9" fill="#0f172a" />
-      <circle cx="44" cy="39" r="9" fill="#111827" />
-      <path d="M40 39l2.6 2.6 5-5" fill="none" stroke="#f97316" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <div className="relative flex h-16 w-16 items-center justify-center" aria-hidden="true">
+      {/* Back Porcelain Plate */}
+      <div className="absolute h-11 w-13 translate-x-1.5 translate-y-1.5 rotate-6 rounded-2xl bg-[#9a3412]/20 transition-transform duration-300 group-hover:rotate-12" />
+      {/* Front Stage Orange Mail Cube */}
+      <div className="relative flex h-11 w-13 -rotate-3 items-center justify-center rounded-2xl border border-orange-300/60 bg-[#f97316] text-white shadow-[0_10px_20px_-5px_rgba(249,115,22,0.45),inset_0_1px_1px_rgba(255,255,255,0.4)] transition-transform duration-300 group-hover:rotate-0 group-hover:-translate-y-0.5">
+        <MailCheck className="h-5 w-5" strokeWidth={2.2} />
+      </div>
+      {/* Corner Dark Check Badge */}
+      <span className="absolute right-0.5 bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#111827] text-orange-400 shadow-sm">
+        <Check className="h-2.5 w-2.5" strokeWidth={3} />
+      </span>
+    </div>
   );
 }
 
 export function Tile3DETicketPrint() {
   return (
-    <svg
-      viewBox="0 0 60 60"
-      className="h-14 w-14 drop-shadow-[0_10px_12px_rgba(15,23,42,0.16)]"
-      aria-hidden="true"
-    >
-      <rect x="16" y="11" width="31" height="41" rx="6" fill="#cbd5e1" />
-      <rect x="11" y="7" width="31" height="41" rx="6" fill="#ffffff" stroke="#111827" strokeWidth="2.4" />
-      <rect x="16" y="13" width="21" height="7" rx="2.5" fill="#f97316" />
-      <rect x="16" y="25" width="9" height="9" rx="2" fill="#111827" />
-      <rect x="28" y="25" width="9" height="3.5" rx="1.5" fill="#94a3b8" />
-      <rect x="28" y="31" width="9" height="3.5" rx="1.5" fill="#94a3b8" />
-    </svg>
+    <div className="relative flex h-16 w-16 items-center justify-center" aria-hidden="true">
+      {/* Rear Pass Shadow */}
+      <div className="absolute h-13 w-11 translate-x-1.5 translate-y-1.5 rotate-6 rounded-2xl bg-slate-200 transition-transform duration-300 group-hover:rotate-12" />
+      {/* Front White Pass Tile */}
+      <div className="relative flex h-13 w-11 -rotate-3 flex-col items-center justify-between rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-[0_10px_18px_-5px_rgba(15,23,42,0.18)] transition-transform duration-300 group-hover:rotate-0 group-hover:-translate-y-0.5">
+        <span className="h-1.5 w-6 rounded-full bg-[#f97316]" />
+        <QrCode className="h-5 w-5 text-[#111827]" strokeWidth={2.1} />
+        <span className="h-1 w-5 rounded-full bg-zinc-300" />
+      </div>
+    </div>
   );
 }
 
 export function Tile3DStage() {
   return (
-    <svg
-      viewBox="0 0 60 60"
-      className="h-14 w-14 drop-shadow-[0_10px_12px_rgba(15,23,42,0.16)]"
-      aria-hidden="true"
-    >
-      <rect x="13" y="16" width="40" height="31" rx="7" fill="#334155" />
-      <rect x="8" y="11" width="40" height="31" rx="7" fill="#111827" />
-      <path d="M8 11h12c0 10-4.5 17-12 19V11z" fill="#f97316" />
-      <path d="M48 11H36c0 10 4.5 17 12 19V11z" fill="#f97316" />
-      <rect x="16" y="37" width="24" height="5" rx="2.5" fill="#e2e8f0" />
-    </svg>
+    <div className="relative flex h-16 w-16 items-center justify-center" aria-hidden="true">
+      {/* Rear Orange Accent Layer */}
+      <div className="absolute h-12 w-12 translate-x-1.5 translate-y-1.5 rotate-6 rounded-2xl bg-[#f97316]/85 transition-transform duration-300 group-hover:rotate-12" />
+      {/* Front Obsidian Gate Scanner Cube */}
+      <div className="relative flex h-12 w-12 -rotate-3 items-center justify-center rounded-2xl border border-white/15 bg-[#111827] text-white shadow-[0_10px_20px_-5px_rgba(17,24,39,0.45),inset_0_1px_1px_rgba(255,255,255,0.2)] transition-transform duration-300 group-hover:rotate-0 group-hover:-translate-y-0.5">
+        <ScanLine className="h-5 w-5 text-white" strokeWidth={2.2} />
+        <span className="absolute inset-x-2.5 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-[#f97316]" />
+      </div>
+    </div>
   );
 }
 

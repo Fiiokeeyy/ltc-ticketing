@@ -53,7 +53,7 @@ export default function KebijakanPrivasiPage() {
         description="Penjelasan transparan mengenai cara LTC Indonesia mengumpulkan, mengamankan, dan menggunakan data penonton secara bertanggung jawab."
       />
 
-      <div className="mx-auto max-w-4xl px-6 pb-24 sm:px-8">
+      <div className="mx-auto max-w-5xl px-4 pb-24 sm:px-6 lg:px-10">
         {/* Summary Strip */}
         <FadeIn direction="up">
           <div className="neu-out mb-10 rounded-3xl bg-white p-6 sm:p-7">
@@ -98,7 +98,7 @@ export default function KebijakanPrivasiPage() {
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#111827] text-white">
                         <Icon className="h-5 w-5" />
                       </div>
-                      <span className="font-mono text-xs font-extrabold text-orange-600">
+                      <span className="font-sans text-xs font-extrabold tabular-nums text-orange-600">
                         PASAL {sec.num}
                       </span>
                     </div>

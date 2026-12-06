@@ -65,7 +65,7 @@ export default function CaraPesanTiketPage() {
         description="Ikuti 5 langkah mudah berikut untuk memesan tiket pertunjukan teater LTC Indonesia secara resmi dan aman."
       />
 
-      <div className="mx-auto max-w-4xl px-6 pb-24 sm:px-8">
+      <div className="mx-auto max-w-6xl px-4 pb-24 sm:px-6 lg:px-10">
         <StaggerContainer className="space-y-5">
           {steps.map((step) => {
             const Icon = step.icon;
@@ -73,7 +73,7 @@ export default function CaraPesanTiketPage() {
               <StaggerItem key={step.num}>
                 <div className="neu-out flex flex-col gap-5 rounded-3xl p-6 sm:flex-row sm:items-center sm:p-8">
                   <div className="flex items-center gap-4">
-                    <span className="font-mono text-2xl font-bold text-orange-500">
+                    <span className="font-sans text-2xl font-bold tabular-nums text-orange-500">
                       {step.num}
                     </span>
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-zinc-900 text-white">

@@ -5,23 +5,12 @@ import { transactions, events, ticketScans } from "@/db/schema";
 import { getCurrentSession } from "@/actions/authActions";
 import { expireStalePendingTransactions } from "@/actions/transactionActions";
 import UserDashboardClient from "@/components/dashboard/UserDashboardClient";
+import LiveSync from "@/components/LiveSync";
 import type { DashboardOrderItem } from "@/components/dashboard/TicketOrderCard";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
-  const session = await getCurrentSession();
-  if (!session) {
-    redirect("/login?from=/dashboard");
-  }
-
-  if (session.role === "admin") {
-    redirect("/admin");
-  }
-  if (session.role === "gate") {
-    redirect("/admin/scanner");
-  }
-
+async function loadDashboardOrders(userId: string, email: string) {
   await expireStalePendingTransactions();
 
   const rows = await db
@@ -41,8 +30,8 @@ export default async function DashboardPage() {
     .leftJoin(events, eq(transactions.eventId, events.id))
     .where(
       or(
-        eq(transactions.userId, session.userId),
-        eq(transactions.customerEmail, session.email),
+        eq(transactions.userId, userId),
+        eq(transactions.customerEmail, email),
       ),
     )
     .orderBy(desc(transactions.createdAt));
@@ -97,15 +86,40 @@ export default async function DashboardPage() {
     };
   });
 
+  return { orders, serverNowMs: Date.now() };
+}
+
+export default async function DashboardPage() {
+  const session = await getCurrentSession();
+  if (!session) {
+    redirect("/login?from=/dashboard");
+  }
+
+  if (session.role === "admin") {
+    redirect("/admin");
+  }
+  if (session.role === "gate") {
+    redirect("/admin/scanner");
+  }
+
+  const { orders, serverNowMs } = await loadDashboardOrders(
+    session.userId,
+    session.email,
+  );
+
   return (
-    <UserDashboardClient
-      user={{
-        name: session.name,
-        email: session.email,
-        phone: session.phone ?? "",
-        role: session.role,
-      }}
-      orders={orders}
-    />
+    <>
+      <LiveSync topics={["transactions", "events"]} intervalMs={6000} />
+      <UserDashboardClient
+        user={{
+          name: session.name,
+          email: session.email,
+          phone: session.phone ?? "",
+          role: session.role,
+        }}
+        orders={orders}
+        serverNowMs={serverNowMs}
+      />
+    </>
   );
 }

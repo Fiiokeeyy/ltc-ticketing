@@ -3,6 +3,8 @@ import { events, tickets, transactions } from "@/db/schema";
 import { desc, sql } from "drizzle-orm";
 import AdminHeroSection from "@/components/admin/AdminHeroSection";
 import MobileMenuButtonWrapper from "@/components/admin/MobileMenuButtonWrapper";
+import { syncCompletedEventsArchive } from "@/actions/eventActions";
+import LiveSync from "@/components/LiveSync";
 import AdminEventsClient, {
   AdminEventItem,
 } from "@/components/admin/AdminEventsClient";
@@ -10,6 +12,8 @@ import AdminEventsClient, {
 export const dynamic = "force-dynamic";
 
 async function loadAdminEvents() {
+  await syncCompletedEventsArchive();
+
   const [rawEvents, rawTickets, txCounts] = await Promise.all([
     db.select().from(events).orderBy(desc(events.createdAt)),
     db.select().from(tickets),
@@ -72,7 +76,8 @@ export default async function AdminEventsPage() {
 
       <MobileMenuButtonWrapper />
 
-      <div className="space-y-6 p-4 md:p-8">
+      <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
+        <LiveSync topics={["events", "transactions"]} intervalMs={6000} />
         <AdminEventsClient events={mappedEvents} serverNowMs={serverNowMs} />
       </div>
     </div>

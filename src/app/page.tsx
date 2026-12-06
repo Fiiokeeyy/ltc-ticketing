@@ -23,6 +23,7 @@ import FaqSection from "@/components/FaqSection";
 import PageHero from "@/components/PageHero";
 import HeroOrderButton from "@/components/HeroOrderButton";
 import { getCurrentSession } from "@/actions/authActions";
+import LiveSync from "@/components/LiveSync";
 import {
   FadeIn,
   StaggerContainer,
@@ -154,7 +155,7 @@ export default async function Home() {
           </a>
         </PageHero>
 
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-6 pb-14 text-xs font-semibold text-zinc-700">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-center gap-x-10 gap-y-3 px-4 pb-14 text-xs font-semibold text-zinc-700 sm:px-6 lg:px-10">
           <span className="inline-flex items-center gap-2">
             <LayoutDashboard className="h-4 w-4 text-orange-500" />
             Dashboard Penonton Pribadi
@@ -175,7 +176,7 @@ export default async function Home() {
 
       {/* SECTION 3: KEUNGGULAN (White, Standalone 3D Icons inside Neomorphic Cards) */}
       <section id="keunggulan" className="scroll-mt-24 bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-6xl px-6 sm:px-8 lg:px-12">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
           <FadeIn direction="up" className="text-center">
             <PencilAnnotation
               text="Dirancang untuk Penonton"
@@ -196,7 +197,7 @@ export default async function Home() {
               const FooterIcon = item.FooterIcon;
               return (
                 <StaggerItem key={idx}>
-                  <div className="neu-out flex h-full flex-col justify-between rounded-3xl bg-white p-7">
+                  <div className="group neu-out flex h-full flex-col justify-between rounded-3xl bg-white p-7 transition-transform duration-300 hover:-translate-y-1 sm:p-8">
                     <div>
                       <div className="flex items-start justify-between gap-4">
                         <Tile />
@@ -230,7 +231,7 @@ export default async function Home() {
         id="pertunjukan"
         className="scroll-mt-24 bg-[#f8fafc] py-20 sm:py-24"
       >
-        <div className="mx-auto max-w-6xl px-6 sm:px-8 lg:px-12">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
           <FadeIn direction="up">
             <div className="neu-out grid items-center gap-10 rounded-3xl bg-white p-7 sm:p-10 lg:grid-cols-12">
               <div className="space-y-5 lg:col-span-7">
@@ -360,7 +361,7 @@ export default async function Home() {
 
       {/* SECTION 6: ULASAN PENONTON (After Tim Pengembang, White) */}
       <section id="ulasan" className="scroll-mt-24 bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-6xl px-6 sm:px-8 lg:px-12">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
           <FadeIn direction="up" className="text-center">
             <PencilAnnotation
               text="Catatan Penonton"
@@ -383,6 +384,7 @@ export default async function Home() {
 
       {/* SECTION 7: FAQ 2 KOLOM (#f8fafc) */}
       <FaqSection />
+      <LiveSync topics={["events"]} intervalMs={10000} />
     </div>
   );
 }

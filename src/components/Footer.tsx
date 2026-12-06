@@ -5,7 +5,7 @@ import { Mail, MapPin, Phone, Globe, MessageCircle } from "lucide-react";
 export default function Footer() {
   return (
     <footer className="bg-[#0b1324] text-zinc-300">
-      <div className="mx-auto max-w-7xl px-6 pt-14 pb-10 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-[1400px] px-4 pt-14 pb-10 sm:px-6 lg:px-10">
         {/* Top Theater Pencil Tagline Row (No Duplicate LTC Brand Text) */}
         <div className="flex flex-col items-start justify-between gap-4 border-b border-white/10 pb-8 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">

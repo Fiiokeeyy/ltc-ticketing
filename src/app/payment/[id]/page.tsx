@@ -22,7 +22,10 @@ import PaymentTimer from "@/components/PaymentTimer";
 import CopyButton from "@/components/CopyButton";
 import PaymentProofUpload from "@/components/PaymentProofUpload";
 import CancelOrderButton from "@/components/CancelOrderButton";
+import LiveSync from "@/components/LiveSync";
 import Image from "next/image";
+
+export const dynamic = "force-dynamic";
 
 interface PaymentPageProps {
   params: Promise<{ id: string }>;
@@ -76,7 +79,8 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] py-8 md:py-12">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+      <LiveSync topics={["transactions"]} intervalMs={6000} />
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
         {/* Top Action Bar */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -263,7 +267,7 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
                           : "Nomor Akun / HP"}
                       </p>
                       <div className="flex items-center justify-between gap-3">
-                        <p className="font-mono text-xl font-extrabold tracking-wider text-[#111827]">
+                        <p className="font-sans text-xl font-extrabold tracking-wider tabular-nums text-[#111827]">
                           {selectedPayment.accountNumber}
                         </p>
                         <CopyButton text={selectedPayment.accountNumber} />
@@ -281,7 +285,7 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
                     Nominal Transfer Tepat
                   </p>
                   <div className="flex items-center justify-between gap-3">
-                    <p className="font-mono text-2xl font-extrabold text-orange-600">
+                    <p className="font-sans text-2xl font-extrabold tabular-nums text-orange-600">
                       Rp {transaction.totalAmount.toLocaleString("id-ID")}
                     </p>
                     <CopyButton text={transaction.totalAmount.toString()} />
@@ -310,7 +314,7 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
                 <p className="mb-1 text-[10px] font-bold tracking-wider text-zinc-500 uppercase">
                   ID Pesanan
                 </p>
-                <p className="break-all font-mono text-sm font-bold text-[#111827]">
+                <p className="break-all font-sans text-sm font-bold tabular-nums text-[#111827]">
                   {transaction.id}
                 </p>
               </div>
@@ -408,7 +412,7 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
                 <span className="text-xs font-bold text-zinc-700 uppercase">
                   Total Bayar
                 </span>
-                <span className="font-mono text-xl font-extrabold text-orange-600">
+                <span className="font-sans text-xl font-extrabold tabular-nums text-orange-600">
                   Rp {transaction.totalAmount.toLocaleString("id-ID")}
                 </span>
               </div>

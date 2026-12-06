@@ -67,7 +67,7 @@ export default function ETicketCard({
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl print:max-w-none print:px-0">
+    <div className="mx-auto w-full max-w-5xl print:max-w-none print:px-0">
       {/* Top Action Strip - Hidden on print */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
@@ -224,7 +224,7 @@ export default function ETicketCard({
                         <span className="font-semibold text-zinc-600">
                           Total Transaksi
                         </span>
-                        <span className="font-mono font-bold text-[#111827]">
+                        <span className="font-sans font-bold tabular-nums text-[#111827]">
                           Rp {totalAmount.toLocaleString("id-ID")}
                         </span>
                       </div>
@@ -277,7 +277,7 @@ export default function ETicketCard({
                   <p className="font-display mt-0.5 text-xl font-bold text-orange-600">
                     {ticketCategory}
                   </p>
-                  <p className="mt-1 font-mono text-xs font-semibold text-zinc-600">
+                  <p className="mt-1 font-sans text-xs font-semibold tabular-nums text-zinc-600">
                     Tiket {ticketNumber} dari {ticketQuantity}
                   </p>
                 </div>
@@ -299,7 +299,7 @@ export default function ETicketCard({
                   <p className="mb-1 text-[10px] font-bold tracking-wider text-zinc-500 uppercase">
                     Kode Tiket
                   </p>
-                  <p className="rounded-xl bg-zinc-200/70 px-2.5 py-1.5 font-mono text-xs font-bold text-[#111827]">
+                  <p className="rounded-xl bg-zinc-200/70 px-2.5 py-1.5 font-sans text-xs font-bold tabular-nums text-[#111827]">
                     {orderId.slice(0, 10)}-{ticketNumber}
                   </p>
                 </div>

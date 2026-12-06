@@ -1,21 +1,27 @@
 import { db } from "@/db";
 import { events, tickets } from "@/db/schema";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, lt, or } from "drizzle-orm";
 import EventsGrid from "@/components/EventsGrid";
 import PageHero from "@/components/PageHero";
 import { getCurrentSession } from "@/actions/authActions";
 import { expireStalePendingTransactions } from "@/actions/transactionActions";
+import { syncCompletedEventsArchive } from "@/actions/eventActions";
+import LiveSync from "@/components/LiveSync";
 
 export const dynamic = "force-dynamic";
 
 async function loadCatalogData() {
-  await expireStalePendingTransactions();
+  await Promise.all([
+    expireStalePendingTransactions(),
+    syncCompletedEventsArchive(),
+  ]);
 
+  const now = new Date();
   const [allEvents, session] = await Promise.all([
     db
       .select()
       .from(events)
-      .where(eq(events.isArchived, false))
+      .where(or(lt(events.showDate, now), eq(events.isArchived, false)))
       .orderBy(asc(events.showDate)),
     getCurrentSession(),
   ]);
@@ -63,7 +69,8 @@ export default async function TiketPage() {
         size="large"
       />
 
-      <div className="mx-auto max-w-7xl px-6 pb-20 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-[1400px] px-4 pb-20 sm:px-6 lg:px-10">
+        <LiveSync topics={["events", "transactions"]} intervalMs={6000} />
         <EventsGrid
           events={eventsWithTickets}
           isLoggedIn={isLoggedIn}

@@ -81,7 +81,7 @@ export default function SyaratKetentuanPage() {
         maxWidth="4xl"
       />
 
-      <div className="mx-auto max-w-4xl px-6 pb-24 sm:px-8">
+      <div className="mx-auto max-w-5xl px-4 pb-24 sm:px-6 lg:px-10">
         {/* Highlight Callout */}
         <FadeIn direction="up">
           <div className="neu-out mb-10 rounded-3xl bg-white p-6 sm:p-7">
@@ -113,7 +113,7 @@ export default function SyaratKetentuanPage() {
                       <Icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <span className="font-mono text-[11px] font-bold text-orange-600 uppercase">
+                      <span className="font-sans text-[11px] font-bold tabular-nums text-orange-600 uppercase">
                         Bagian {sec.num}
                       </span>
                       <h2 className="font-display text-xl font-bold text-[#111827] sm:text-2xl">

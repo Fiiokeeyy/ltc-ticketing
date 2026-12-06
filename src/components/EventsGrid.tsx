@@ -234,7 +234,7 @@ export default function EventsGrid({
                           <p className="text-[11px] font-medium text-zinc-500">
                             Mulai dari
                           </p>
-                          <p className="font-mono text-base font-bold text-orange-600">
+                          <p className="font-sans text-base font-bold tabular-nums text-orange-600">
                             {new Intl.NumberFormat("id-ID", {
                               style: "currency",
                               currency: "IDR",
@@ -262,19 +262,28 @@ export default function EventsGrid({
         </div>
       )}
 
-      {selectedEvent && (
-        <EventDetailModal
-          event={selectedEvent}
-          isOpen={Boolean(selectedEvent)}
-          isLoggedIn={isLoggedIn}
-          isPastEvent={new Date(selectedEvent.showDate).getTime() < nowMs}
-          onRequireLogin={(eventId) => {
-            setSelectedEvent(null);
-            setAuthRedirectTarget(`/checkout/${eventId}`);
-          }}
-          onClose={() => setSelectedEvent(null)}
-        />
-      )}
+      {(() => {
+        const activeSelectedEvent = selectedEvent
+          ? events.find((e) => e.id === selectedEvent.id) ?? selectedEvent
+          : null;
+        return (
+          activeSelectedEvent && (
+            <EventDetailModal
+              event={activeSelectedEvent}
+              isOpen={Boolean(activeSelectedEvent)}
+              isLoggedIn={isLoggedIn}
+              isPastEvent={
+                new Date(activeSelectedEvent.showDate).getTime() < nowMs
+              }
+              onRequireLogin={(eventId) => {
+                setSelectedEvent(null);
+                setAuthRedirectTarget(`/checkout/${eventId}`);
+              }}
+              onClose={() => setSelectedEvent(null)}
+            />
+          )
+        );
+      })()}
 
       <LoginRequiredModal
         isOpen={Boolean(authRedirectTarget)}

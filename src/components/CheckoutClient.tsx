@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { notifyLiveSync } from "@/lib/liveSync";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -145,6 +146,8 @@ export default function CheckoutClient({
       });
 
       if (result.success && result.orderId) {
+        notifyLiveSync("transactions");
+        notifyLiveSync("events");
         setShowConfirmModal(false);
         setShowSuccessModal(true);
 
@@ -183,7 +186,7 @@ export default function CheckoutClient({
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-12 md:pb-24">
+    <div className="mx-auto max-w-[1400px] px-4 pb-12 sm:px-6 md:pb-24 lg:px-10">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
         {/* Left Column - Form */}
         <div className="lg:col-span-7">
@@ -375,7 +378,7 @@ export default function CheckoutClient({
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="font-mono min-w-12 text-center text-2xl font-bold text-zinc-900">
+                    <span className="font-sans min-w-12 text-center text-2xl font-bold tabular-nums text-zinc-900">
                       {formData.quantity}
                     </span>
                     <button
@@ -523,7 +526,7 @@ export default function CheckoutClient({
                   <span className="text-zinc-600">
                     Harga Tiket x {formData.quantity}
                   </span>
-                  <span className="font-mono font-semibold text-[#111827]">
+                  <span className="font-sans font-semibold tabular-nums text-[#111827]">
                     Rp {subtotal.toLocaleString("id-ID")}
                   </span>
                 </div>
@@ -531,7 +534,7 @@ export default function CheckoutClient({
                   <span className="text-base font-bold text-[#111827]">
                     Total Pembayaran
                   </span>
-                  <span className="font-mono text-xl font-extrabold text-orange-600">
+                  <span className="font-sans text-xl font-extrabold tabular-nums text-orange-600">
                     Rp {total.toLocaleString("id-ID")}
                   </span>
                 </div>

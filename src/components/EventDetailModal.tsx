@@ -327,7 +327,7 @@ function ModalContent({
                           {ticket.stockQuota > 0 ? `${ticket.stockQuota} tiket tersedia` : "Habis terjual"}
                         </p>
                       </div>
-                      <p className="font-mono text-sm font-extrabold text-orange-600 sm:text-base">
+                      <p className="font-sans text-sm font-extrabold tabular-nums text-orange-600 sm:text-base">
                         Rp {ticket.price.toLocaleString("id-ID")}
                       </p>
                     </div>
